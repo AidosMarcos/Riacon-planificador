@@ -6,7 +6,21 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Salão de eventos em 3D</title>
+<title>Planificador Riacon</title>
+<meta name="description" content="Visita o salão em 3D e prepara a disposição das mesas para o teu evento.">
+<!-- pré-visualização ao partilhar o link: os endereços têm de ser completos -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:site_name" content="Planificador Riacon">
+<meta property="og:title" content="Planificador Riacon">
+<meta property="og:description" content="Visita o salão em 3D e prepara a disposição das mesas para o teu evento.">
+<meta property="og:url" content="https://aidosmarcos.github.io/Riacon-planificador/">
+<meta property="og:image" content="https://aidosmarcos.github.io/Riacon-planificador/partilha.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Salão em 3D com mesas redondas preparadas para um jantar">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* fontes guardadas no repositório: nenhum pedido a terceiros */
 @font-face { font-family: 'Marcellus'; font-weight: 400; font-display: swap; src: url(fontes/marcellus-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
@@ -496,7 +510,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(14px + env(safe-area-i
 <div class="compare" id="compare" hidden><img id="compare-img" alt=""></div>
 <div class="reticle"></div>
 
-<h1 class="sr">Salão de eventos</h1>
+<h1 class="sr">Planificador Riacon</h1>
 
 <figure class="mini-wrap panel" style="margin:0">
   <canvas id="minimap" width="256" height="384" aria-label="Planta do salão. Clica para ir para esse ponto."></canvas>
@@ -697,7 +711,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(14px + env(safe-area-i
 
 <div class="intro" id="intro">
   <div class="card panel" role="dialog" aria-labelledby="intro-title">
-    <h2 id="intro-title">Salão de eventos</h2>
+    <h2 id="intro-title">Planificador Riacon</h2>
     <p id="intro-text">Uma maquete 3D à medida real, 24,70 × 33,85 m. Percorre o espaço ou prepara a disposição das mesas.</p>
     <dl class="keys" id="keys" hidden></dl>
     <div class="intro-go"><button class="primary" id="enter">Visitar o salão</button><button class="secondary" id="enter-plan">Planear um evento</button></div>
