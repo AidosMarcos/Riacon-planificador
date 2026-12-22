@@ -1976,8 +1976,9 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     if (tween) return;
     player.yaw -= dx * k; player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * k));
   }
-  // ao capturar o rato, o browser pode enviar um primeiro deslocamento falso (centenas de px) que virava a câmara para o teto
-  let lockedAt = 0;
+  // ao capturar o rato, o browser pode enviar um primeiro deslocamento falso (centenas de px) que virava a câmara para o teto.
+  // Chega antes do pointerlockchange: só conta o movimento depois de a captura estar confirmada
+  let lockedAt = Infinity;
   document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && mode === 'walk' && performance.now() - lockedAt > 150) look(e.movementX, e.movementY, 0.0022); });
   let drag = null;
   canvas.addEventListener('pointerdown', e => {
@@ -1994,7 +1995,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
   });
   window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; });
   document.addEventListener('pointerlockchange', () => {
-    lockedAt = performance.now();
+    lockedAt = document.pointerLockElement === canvas ? performance.now() : Infinity;
     document.body.classList.toggle('locked', document.pointerLockElement === canvas);
   });
 
