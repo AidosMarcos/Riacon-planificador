@@ -394,11 +394,78 @@ body.plan .hint { display: none; }
 .cfg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 .cfg-foot .status { flex: 1 1 180px; }
 @media (max-width: 640px) { .cfg { padding: 14px 12px 12px; } .cfg-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* ---------- comparação: só a foto, sem painéis por cima ---------- */
+.dock { z-index: 32; }                                   /* os menus da barra abrem por cima da seleção e do "Voltar ao plano" */
+body.comparing .plate, body.comparing .hint { display: none; }
+.intro { z-index: 45; }                                  /* a ajuda abre por cima de tudo */
+@media (max-width: 640px) {
+  body.comparing .mini-wrap { display: none; }
+  .compare-bar label { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+  .compare-bar input { flex: 1 1 60px; min-width: 50px; }
+}
+
+/* ---------- regresso ao plano depois de "Ir para" ou "Fotos reais" ---------- */
+.back-plan {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px 8px 12px; border-radius: 999px;
+  background: var(--gold); color: var(--ink); box-shadow: 0 6px 20px rgba(10, 10, 14, 0.3);
+}
+.back-plan:hover { background: #e2bb6c; }
+.back-plan svg { width: 18px; height: 18px; }
+body.can-return .hint { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- toque: alvos de 44 px e dicas que não tapam nada ---------- */
+.lvl-short { display: none; }
+body.touch .shortcuts { display: none; }                 /* atalhos de teclado e rato */
+/* a dica fica por baixo do título, à esquerda do minimapa */
+body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-inset-top, 0px)); bottom: auto; left: 14px; transform: none; max-width: calc(100vw - 168px); text-align: left; }
+.tb-hint { width: max-content; }
+@media (max-width: 640px), (pointer: coarse) {
+  .dock button, .popup-list button, .tb button, .tb-pop button, .tb-hint button, .selbar button, .compare-bar button, .cfg button,
+  .back-plan, .tb-pop select, .tb-pop input:not([type="checkbox"]), .selbar select, .cfg input { min-height: 44px; }
+  .menu-btn, #help, .tb-icon, .selbar button, #cfg-close { min-width: 44px; justify-content: center; }
+  .thumb img { width: 72px; height: 54px; }
+  .check { min-height: 44px; }
+  .zone { grid-template-columns: 44px 44px minmax(0, 1fr) 44px 44px; }
+  .zn-color { width: 44px; height: 44px; min-height: 44px; }
+  .selbar, .back-plan { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .hint { max-width: calc(100vw - 150px); }
+}
+@media (max-width: 640px) {
+  body.touch .hint, body.touch.can-return .hint { max-width: calc(100vw - 150px); }
+  /* linha 1: plano, desfazer/refazer e lugares. Linha 2: ações com nome e o piso */
+  .tb-spacer { order: 5; flex: 0 0 100%; height: 0; }
+  #tb-plan { order: 1; flex: 1 1 0; min-width: 0; } #pl-undo { order: 2; } #pl-redo { order: 3; } #tb-sum { order: 4; }
+  #tb-add { order: 6; } #tb-zones { order: 7; } #tb-sel { order: 8; } #tb-view { order: 9; } .tb .levels { order: 10; margin-left: auto; }
+  .tb-stack { flex: 1 1 0; } .tb-v { max-width: none; }
+  #tb-add, #tb-zones, #tb-sel, #tb-view { flex-direction: column; gap: 2px; padding: 5px; min-width: 46px; justify-content: center; }
+  .tb-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 0.7rem; line-height: 1.1; }
+  .tb .levels button { min-width: 44px; }
+  .lvl-full { display: none; } .lvl-short { display: inline; }
+  /* seleção: o que é, em cima; o que se pode fazer, em baixo */
+  .selbar select { order: 1; flex: 1 1 100px; } #sel-close { order: 2; margin-left: auto; }
+  .selbar::after { content: ""; order: 3; flex: 0 0 100%; height: 0; margin-top: -8px; }
+  #sel-rotl, #sel-rotr, #sel-dup, #sel-del { order: 4; flex: 1 1 auto; }
+  /* encostado à direita: à esquerda está o joystick */
+  .back-plan { left: auto; right: 10px; transform: none; }
+}
+@media (max-width: 380px) {
+  .menu-btn, #help { min-width: 38px; padding: 7px 5px; }
+  .selbar .sel-info { display: none; }
+}
+@media (max-width: 340px) {
+  #tb-sum .tb-ic { display: none; }
+  .dock { gap: 2px; padding: 4px; }
+  .dock .seg { padding: 1px; }
+  .dock .seg button { padding: 6px 4px; font-size: 0.72rem; }
+  .menu-btn, #help { min-width: 36px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="Vista 3D do salão de eventos"></canvas>
+<div class="compare" id="compare" hidden><img id="compare-img" alt=""></div>
 <div class="reticle"></div>
 
 <section class="plate panel" aria-label="Sobre esta vista">
@@ -412,7 +479,7 @@ body.plan .hint { display: none; }
   <figcaption>Clica na planta para ir lá</figcaption>
 </figure>
 
-<div class="hint panel" id="hint"></div>
+<div class="hint panel quiet" id="hint"></div>
 
 <nav class="dock panel" aria-label="Navegação">
   <div class="seg" role="group" aria-label="Modo de vista">
@@ -430,10 +497,9 @@ body.plan .hint { display: none; }
     <div class="popup panel" id="photos-pop" hidden><div class="popup-title">Ir ao ponto da foto e comparar</div><div class="popup-photos" id="photos"></div></div>
   </div>
   <div class="sep"></div>
-  <button id="help" aria-label="Ver controlos">?</button>
+  <button id="help" aria-label="Ajuda deste modo" title="Ajuda deste modo">?</button>
 </nav>
 
-<div class="compare" id="compare" hidden><img id="compare-img" alt=""></div>
 <div class="compare-bar panel" id="compare-bar" hidden>
   <span id="compare-label">Foto 1</span>
   <label style="display:flex;align-items:center;gap:8px">Foto por cima
@@ -467,7 +533,7 @@ body.plan .hint { display: none; }
   </button>
   <span class="tb-sep"></span>
   <div class="seg levels" role="group" aria-label="Piso onde se trabalha">
-    <button id="pl-lvl0" aria-pressed="true" title="Trabalhar no rés-do-chão">Rés-do-chão</button><button id="pl-lvl1" aria-pressed="false" title="Trabalhar na galeria (piso de cima)">Galeria</button>
+    <button id="pl-lvl0" aria-pressed="true" title="Trabalhar no rés-do-chão" aria-label="Rés-do-chão"><span class="lvl-full">Rés-do-chão</span><span class="lvl-short">R/C</span></button><button id="pl-lvl1" aria-pressed="false" title="Trabalhar na galeria (piso de cima)">Galeria</button>
   </div>
   <span class="tb-sep"></span>
   <button class="tb-btn tb-icon" id="pl-undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)"><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
@@ -539,7 +605,7 @@ body.plan .hint { display: none; }
 </section>
 
 <section class="tb-pop panel" id="pop-view" role="dialog" aria-labelledby="pop-view-t" hidden>
-  <div class="pop-head"><h2 id="pop-view-t">Vista</h2><p class="pop-desc">Arrastar o chão desloca a vista, a roda aproxima e o botão direito (ou dois dedos) roda.</p></div>
+  <div class="pop-head"><h2 id="pop-view-t">Vista</h2><p class="pop-desc" id="view-desc">Arrastar o chão desloca a vista, a roda aproxima e o botão direito (ou dois dedos) roda.</p></div>
   <div class="row"><button id="pl-top">Vista de cima</button><button id="pl-persp">Perspetiva</button></div>
   <label class="check"><input type="checkbox" id="pl-snap" checked>Alinhar as peças a cada 25 cm</label>
 </section>
@@ -580,12 +646,13 @@ body.plan .hint { display: none; }
   </section>
 </div>
 
+<button class="back-plan" id="back-plan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar ao plano</button>
 <div class="joy" id="joy" aria-hidden="true"><div class="knob" id="knob"></div></div>
 
 <div class="intro" id="intro">
   <div class="card panel" role="dialog" aria-labelledby="intro-title">
     <h2 id="intro-title">Entra no salão</h2>
-    <p>Anda pela pista, sobe a escadaria até à galeria ou vê o espaço de cima como uma maquete. Em "Planear" colocas e arrastas mesas para preparar um evento. Em "Fotos reais" vais até ao sítio de onde cada fotografia foi tirada e comparas com o modelo.</p>
+    <p id="intro-text">Anda pela pista, sobe a escadaria até à galeria ou vê o espaço de cima como uma maquete. Em "Planear" colocas e arrastas mesas para preparar um evento. Em "Fotos reais" vais até ao sítio de onde cada fotografia foi tirada e comparas com o modelo.</p>
     <dl class="keys" id="keys"></dl>
     <button class="primary" id="enter">Entrar no salão</button>
   </div>
@@ -1909,7 +1976,9 @@ body.plan .hint { display: none; }
     if (tween) return;
     player.yaw -= dx * k; player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * k));
   }
-  document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && mode === 'walk') look(e.movementX, e.movementY, 0.0022); });
+  // ao capturar o rato, o browser pode enviar um primeiro deslocamento falso (centenas de px) que virava a câmara para o teto
+  let lockedAt = 0;
+  document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && mode === 'walk' && performance.now() - lockedAt > 150) look(e.movementX, e.movementY, 0.0022); });
   let drag = null;
   canvas.addEventListener('pointerdown', e => {
     if (mode !== 'walk') return;
@@ -1925,6 +1994,7 @@ body.plan .hint { display: none; }
   });
   window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; });
   document.addEventListener('pointerlockchange', () => {
+    lockedAt = performance.now();
     document.body.classList.toggle('locked', document.pointerLockElement === canvas);
   });
 
@@ -3136,7 +3206,7 @@ body.plan .hint { display: none; }
     canvas.style.cursor = k ? 'copy' : '';
     if (!k) ghost.visible = false;
     const where = level === GAL ? 'na galeria' : 'no chão';
-    if (k) { closePop(); setHint(`Clica ${where} para pôr: ${TYPES[k].name}. Podes pôr várias seguidas.`, () => arm(null)); }
+    if (k) { closePop(); setHint(`${S.coarse ? 'Toca' : 'Clica'} ${where} para pôr: ${TYPES[k].name}. Podes pôr várias seguidas.`, () => arm(null)); }
     else if (hintStop && !zoneDraw && !multiMode) setHint('');
   }
   arm(null);
@@ -3610,13 +3680,33 @@ body.plan .hint { display: none; }
   if (S.coarse) body.classList.add('touch');
   const $ = id => document.getElementById(id);
 
-  const keysDesktop = [['Rato', 'Clica na cena e move para olhar'], ['W A S D', 'Andar (setas também)'], ['Shift', 'Correr'], ['Esc', 'Soltar o rato']];
-  const keysTouch = [['Arrastar', 'Olhar à volta'], ['Joystick', 'Andar'], ['Planta', 'Toca para saltar para um ponto']];
-  (S.coarse ? keysTouch : keysDesktop).forEach(([k, v]) => {
-    const dt = document.createElement('dt'); dt.textContent = k;
-    const dd = document.createElement('dd'); dd.textContent = v;
-    $('keys').append(dt, dd);
-  });
+  // ajuda de cada modo: [título, texto, controlos com rato/teclado, controlos com toque]
+  const HELP = {
+    walk: ['Andar pelo salão', 'Usa "Ir para" para saltar entre sítios.',
+      [['Rato', 'Clica na cena e move para olhar'], ['W A S D', 'Andar (setas também)'], ['Shift', 'Correr'], ['Esc', 'Soltar o rato']],
+      [['Arrastar', 'Olhar à volta'], ['Joystick', 'Andar'], ['Planta', 'Toca para saltar para um ponto']]],
+    orbit: ['Ver a maquete', 'O salão visto de fora, sem teto.',
+      [['Arrastar', 'Rodar a maquete'], ['Roda do rato', 'Aproximar e afastar'], ['Botão direito', 'Deslocar a vista']],
+      [['Um dedo', 'Rodar a maquete'], ['Dois dedos', 'Aproximar e deslocar']]],
+    plan: ['Planear um evento', 'Escolhe uma peça em "Adicionar" e põe-na no chão. Tudo fica guardado sozinho.',
+      [['Clique', 'Selecionar uma peça'], ['Arrastar', 'Mover a peça ou, no chão, a vista'], ['Roda do rato', 'Aproximar e afastar'], ['Botão direito', 'Rodar a vista'],
+        ['Shift + clique', 'Escolher várias peças'], ['R', 'Rodar a seleção'], ['Ctrl + D', 'Duplicar'], ['Delete', 'Apagar'], ['Ctrl + Z', 'Desfazer']],
+      [['Tocar', 'Selecionar uma peça'], ['Arrastar', 'Mover a peça ou, no chão, a vista'], ['Dois dedos', 'Aproximar e rodar a vista'], ['Seleção', 'Escolher várias peças de uma vez']]]
+  };
+  function showKeys(m) {
+    $('keys').textContent = '';
+    HELP[m][S.coarse ? 3 : 2].forEach(([k, v]) => {
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd'); dd.textContent = v;
+      $('keys').append(dt, dd);
+    });
+  }
+  showKeys('walk');
+  if (S.coarse) {
+    $('pl-hint').textContent = 'Escolhe uma peça e toca no chão para a pôr. Podes pôr várias seguidas; toca em "Parar" para acabar.';
+    $('view-desc').textContent = 'Arrasta o chão com um dedo para deslocar a vista. Com dois dedos, aproxima e roda.';
+    document.querySelector('.mini-wrap figcaption').textContent = 'Toca na planta para ir lá';
+  }
   const hint = $('hint');
   const walkHint = S.coarse ? 'Arrasta para olhar, usa o joystick para andar' : 'Clica na cena para olhar com o rato, anda com W A S D';
   hint.textContent = walkHint;
@@ -3626,9 +3716,17 @@ body.plan .hint { display: none; }
   $('enter').addEventListener('click', () => {
     $('intro').hidden = true; flashHint();
     const c = $('scene'); c.focus();
-    if (!S.coarse && c.requestPointerLock) { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); }
+    if (S.mode === 'walk' && !S.coarse && c.requestPointerLock) { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); }
   });
-  $('help').addEventListener('click', () => { $('intro').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); });
+  $('help').addEventListener('click', () => {
+    const [title, text] = HELP[S.mode];
+    $('intro-title').textContent = title; $('intro-text').textContent = text; $('enter').textContent = 'Continuar'; showKeys(S.mode);
+    $('intro').hidden = false; $('enter').focus();
+    if (document.pointerLockElement) document.exitPointerLock();
+  });
+  window.addEventListener('keydown', e => {                // Esc fecha a ajuda sem parar o que se estava a fazer no plano
+    if (e.code === 'Escape' && !$('intro').hidden) { e.stopImmediatePropagation(); $('intro').hidden = true; $('help').focus(); }
+  }, true);
 
   // modos
   const setPressed = (els, active) => els.forEach(b => b.setAttribute('aria-pressed', String(b === active)));
@@ -3640,8 +3738,24 @@ body.plan .hint { display: none; }
     setPressed(Object.values(modeBtns), modeBtns[e.detail]);
     body.classList.toggle('orbit', e.detail !== 'walk');
     body.classList.toggle('plan', e.detail === 'plan');
-    hint.textContent = e.detail === 'orbit' ? 'Arrasta para rodar, faz scroll ou pinça para aproximar' : walkHint; flashHint();
+    hint.textContent = e.detail === 'orbit' ? (S.coarse ? 'Arrasta para rodar, pinça para aproximar' : 'Arrasta para rodar, usa a roda do rato para aproximar') : walkHint; flashHint();
   });
+
+  // "Ir para" e "Fotos reais" saem do planeamento: guarda a vista da planta e oferece o regresso
+  let planCam = null;
+  const setReturn = on => { $('back-plan').hidden = !on; body.classList.toggle('can-return', on); };
+  function visit(pose) {
+    const { camera, orbit } = S.env, saved = S.mode === 'plan' && { p: camera.position.clone(), t: orbit.target.clone() };
+    S.flyTo(pose);
+    if (saved) { planCam = saved; setReturn(true); }
+  }
+  $('back-plan').addEventListener('click', () => {
+    const { camera, orbit } = S.env, c = planCam;
+    closeCompare(); S.setMode('plan');
+    camera.position.copy(c.p); orbit.target.copy(c.t); orbit.update();
+    $('m-plan').focus();
+  });
+  document.addEventListener('salao:mode', e => { if (e.detail !== 'walk') setReturn(false); });
 
   // menus da barra de baixo: abrem para cima, um de cada vez; fecham ao escolher, ao clicar fora ou com Esc
   const menus = [['places-btn', 'places-pop'], ['photos-btn', 'photos-pop']];
@@ -3674,13 +3788,13 @@ body.plan .hint { display: none; }
   const placeBtns = [], photoBtns = [];
   places.forEach(([key, label]) => {
     const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => { closeCompare(); closeMenus(); S.flyTo(S.PLACES[key]); setPressed(placeBtns.concat(photoBtns), b); });
+    b.addEventListener('click', () => { closeCompare(); closeMenus(); visit(S.PLACES[key]); setPressed(placeBtns.concat(photoBtns), b); });
     placeBtns.push(b); $('places').append(b);
   });
 
   // fotos reais
   let activePhoto = -1;
-  function closeCompare() { $('compare').hidden = true; $('compare-bar').hidden = true; activePhoto = -1; setPressed(photoBtns, null); $('photos-btn').classList.remove('active'); }
+  function closeCompare() { body.classList.remove('comparing'); $('compare').hidden = true; $('compare-bar').hidden = true; activePhoto = -1; setPressed(photoBtns, null); $('photos-btn').classList.remove('active'); }
   window.PHOTO_SRC.forEach((src, i) => {
     const b = document.createElement('button'); b.className = 'thumb'; b.setAttribute('aria-pressed', 'false');
     b.setAttribute('aria-label', 'Ir para o ponto da foto ' + (i + 1) + ' e comparar');
@@ -3693,9 +3807,9 @@ body.plan .hint { display: none; }
       if (activePhoto === i) { closeCompare(); return; }
       activePhoto = i; setPressed(placeBtns.concat(photoBtns), b); $('photos-btn').classList.add('active');
       if (document.pointerLockElement) document.exitPointerLock();
-      S.flyTo(S.PHOTO_POSES[i]);
+      visit(S.PHOTO_POSES[i]);
       $('compare-img').src = src; $('compare-label').textContent = (i === 3 || i === 4 ? 'Vídeo, imagem ' + (i - 2) : 'Foto ' + (i + 1)) + ' de ' + window.PHOTO_SRC.length;
-      $('compare').hidden = false; $('compare-bar').hidden = false; applyOp();
+      body.classList.add('comparing'); $('compare').hidden = false; $('compare-bar').hidden = false; applyOp();
     });
     photoBtns.push(b); $('photos').append(b);
   });
