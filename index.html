@@ -709,6 +709,13 @@ body.touch .hint, body.touch.can-return .hint { top: calc(14px + env(safe-area-i
 <button class="back-plan" id="back-plan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar ao plano</button>
 <div class="joy" id="joy" aria-hidden="true"><div class="knob" id="knob"></div></div>
 
+<section class="intro" id="gl-lost" role="alertdialog" aria-modal="true" aria-labelledby="gl-lost-title" aria-describedby="gl-lost-desc" hidden>
+  <div class="card panel start-card">
+    <h2 id="gl-lost-title">A vista 3D parou</h2>
+    <p id="gl-lost-desc">O telemóvel ou o browser precisou da memória gráfica. Recarrega a página para continuar.</p>
+    <button class="primary" id="gl-reload">Recarregar</button>
+  </div>
+</section>
 <div class="intro" id="intro">
   <div class="card panel" role="dialog" aria-labelledby="intro-title">
     <h2 id="intro-title">Planificador Riacon</h2>

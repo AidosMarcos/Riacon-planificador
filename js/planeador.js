@@ -246,7 +246,7 @@
   const labelTex = {};
   function labelMaterial(n) {
     if (!labelTex[n]) {
-      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d', { willReadFrequently: true });
       g.fillStyle = 'rgba(34,37,46,0.92)'; g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.fill();
       g.strokeStyle = '#d5aa56'; g.lineWidth = 6; g.stroke();
       g.fillStyle = '#f5f3ee'; g.font = '600 58px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -895,7 +895,7 @@
   const zoneY = lvl => (lvl === GAL ? E.GAL_Y + 0.03 : 0.47);   // por cima dos estrados (0,40) e do palco (0,45)
   const zoneMats = {};
   function zoneLabel(name, color) {
-    const c = document.createElement('canvas'), g = c.getContext('2d'), font = '600 64px "Instrument Sans", system-ui, sans-serif';
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), font = '600 64px "Instrument Sans", system-ui, sans-serif';
     g.font = font; const w = Math.min(1400, Math.ceil(g.measureText(name).width) + 56);
     c.width = w; c.height = 100;
     g.fillStyle = color; g.globalAlpha = 0.92; g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, 100, 22) : g.rect(0, 0, w, 100); g.fill();
@@ -1460,7 +1460,7 @@
   // uma imagem por piso: cada uma com o seu título, contagens desse piso e escala
   function drawPlan(lvl) {
     const P = 50, ML = 70, MT = 210, MB = 150, PW = HX * 2 * P, W = PW + ML * 2, H = HZ * 2 * P + MT + MB;
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
     const floor = lvl === GAL ? 'Galeria (piso superior)' : 'Rés-do-chão';
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#22252e'; g.font = '44px Marcellus, Georgia, serif'; g.textAlign = 'left'; g.fillText(`${plan.name} · ${floor}`, ML, 70);
