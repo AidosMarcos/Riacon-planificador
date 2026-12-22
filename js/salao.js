@@ -117,8 +117,8 @@
   const STAGE_OUTLINE = (() => { const p = [], n = 64; for (let i = 0; i <= n; i++) { const a = FL_A0 + (Math.PI * 2 - 2 * FL_A0) * i / n; p.push([ST_R * Math.sin(a), ST_ZC + ST_R * Math.cos(a)]); } return p; })()
     .concat([[-LAND_X1, HZ * KZ], [LAND_X1, HZ * KZ]]);
   const FLIGHT_OUTLINES = [-1, 1].map(sg => sectorPts(FL_R1, FL_R2, FL_A0, FL_A1, sg));
-  const LANDING_OUTLINE = [[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [RECESS_HX, WALK_Z], [RECESS_HX, HZ],
-    [-RECESS_HX, HZ], [-RECESS_HX, WALK_Z], [-LAND_X1, WALK_Z]];
+  const LANDING_OUTLINE = [[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [RECESS_HX, WALK_Z], [RECESS_HX, HZ * KZ],
+    [-RECESS_HX, HZ * KZ], [-RECESS_HX, WALK_Z], [-LAND_X1, WALK_Z]];
 
   const COL = {
     cream: 0xeee3cb, soffit: 0xf1e7d0, wood: 0xa4663a, woodDark: 0x6e3a20,
@@ -753,7 +753,7 @@
       for (let i = 0; i < n; i++) parts.push({ geo: prism(sectorPts(FL_R1, FL_R2, FL_A0 + i * da, FL_A0 + (i + 1) * da, sg, 3), 0, GAL_Y - i * rise) });
     });
     // maciço branco por baixo do patamar
-    parts.push({ geo: prism([[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [LAND_X1, HZ], [-LAND_X1, HZ], [-LAND_X1, WALK_Z]], STAGE_H, GAL_Y - SLAB) });
+    parts.push({ geo: prism([[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [LAND_X1, HZ * KZ], [-LAND_X1, HZ * KZ], [-LAND_X1, WALK_Z]], STAGE_H, GAL_Y - SLAB) });
     realGroup.add(new THREE.Mesh(mergeGeos(parts), stoneMat));
     // laje do patamar + passadiço junto à parede (liga às galerias laterais)
     realGroup.add(new THREE.Mesh(prism(LANDING_OUTLINE, GAL_Y - SLAB, GAL_Y), [galleryTopMat, woodMat]));

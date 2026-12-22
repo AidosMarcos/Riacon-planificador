@@ -309,6 +309,30 @@
     if (lvl === GAL) return fs.some(f => !galleryFits(f) || obstaclesUp.some(o => overlap(f, o)));
     return fs.some(f => outsideHall(f) || obstacles.some(o => overlap(f, o)));
   }
+  // a meio de um degrau: a área ocupada (com cadeiras) apanha dois níveis do rés-do-chão. Mede o contorno a cada 25 cm
+  // no máximo e 2 cm para dentro, para que encostar a peça à aresta não conte.
+  function onStep(fs, lvl) {
+    if (lvl === GAL) return false;
+    let level0 = null;
+    const differs = (x, z) => {
+      if (Math.abs(x) >= HX || Math.abs(z) >= HZ) return false;             // fora do salão já é conflito
+      const h = groundAt(x, z, 0); if (level0 === null) { level0 = h; return false; }
+      return Math.abs(h - level0) > 0.01;
+    };
+    return fs.some(f => {
+      if (differs(f.x, f.z)) return true;
+      if (f.kind === 'c') {
+        const r = f.r - 0.02, n = Math.max(12, Math.ceil(2 * Math.PI * r / 0.25));
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (differs(f.x + Math.cos(a) * r, f.z + Math.sin(a) * r)) return true; }
+        return false;
+      }
+      const hw = Math.max(0, f.hw - 0.02), hd = Math.max(0, f.hd - 0.02), at = (i, j) => differs(f.x + f.ux * hw * i + f.vx * hd * j, f.z + f.uz * hw * i + f.vz * hd * j);
+      const nw = Math.ceil(2 * hw / 0.25) || 1, nd = Math.ceil(2 * hd / 0.25) || 1;
+      for (let i = 0; i <= nw; i++) if (at(2 * i / nw - 1, -1) || at(2 * i / nw - 1, 1)) return true;
+      for (let j = 1; j < nd; j++) if (at(-1, 2 * j / nd - 1) || at(1, 2 * j / nd - 1)) return true;
+      return false;
+    });
+  }
   const overlapAny = (A, B) => A.some(a => B.some(b => overlap(a, b)));
   function obb(x, z, hw, hd, rot) {
     const c = Math.cos(rot), s = Math.sin(rot);
@@ -411,7 +435,7 @@
   let plan = { id: null, name: ORIGINAL_NAME, guests: 0, items: [], zones: [] };
   const objs = new Map();               // id -> { d, group, ring, label }
   const itemsGroup = new THREE.Group(); scene.add(itemsGroup);
-  let selected = null, armed = null, snap = true, conflicts = new Set(), level = 0;
+  let selected = null, armed = null, snap = true, conflicts = new Set(), stepped = new Set(), level = 0;
   // seleção: selSet é o conjunto; selected é a peça principal (a última escolhida), usada pela barra quando há só uma
   let selSet = new Set(), multiMode = false;
   let past = [], future = [];
@@ -565,10 +589,11 @@
   const clampZ = z => Math.max(-HZ + 0.1, Math.min(HZ - 0.1, z));
 
   function computeConflicts() {
-    conflicts = new Set();
+    conflicts = new Set(); stepped = new Set();
     const list = plan.items.map(d => ({ d, f: footprint(d), l: lvlOf(d) }));
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
+      if (onStep(a.f, a.l)) { stepped.add(a.d.id); conflicts.add(a.d.id); }
       if (badPlace(a.f, a.l)) conflicts.add(a.d.id);
       for (let j = i + 1; j < list.length; j++) if (list[j].l === a.l && !bothBarriers(a.d, list[j].d) && overlapAny(a.f, list[j].f)) { conflicts.add(a.d.id); conflicts.add(list[j].d.id); }
     }
@@ -584,6 +609,9 @@
       o.ring.visible = planMode && here && (sel || bad);
       o.ring.material = bad ? ringBad : ringMat;
       o.ring.scale.setScalar(sel ? 1 : 0.985);
+      // a meio de um degrau, o anel sobe acima do piso mais alto para se ver inteiro
+      if (o.ringY === undefined) o.ringY = o.ring.position.y;
+      o.ring.position.y = o.ringY + (stepped.has(o.d.id) ? Math.max(0, 0.47 - o.group.position.y) : 0);
       if (o.label) o.label.visible = planMode && here;
     });
     zonesGroup.children.forEach(m => { const z = m.userData.zone; m.visible = planMode && z.lvl === level && !z.hidden; });
@@ -645,7 +673,7 @@
     magnet(d, level);
     ghost.geometry = geoFor(armed).ghost; ghost.position.set(d.x, groundAt(d.x, d.z, level) + 0.02, d.z); ghost.visible = true;
     const f = footprint(d);
-    ghost.material = badPlace(f, level) || plan.items.some(i => lvlOf(i) === level && !bothBarriers(d, i) && overlapAny(f, footprint(i))) ? ghostBad : ghostMat;
+    ghost.material = badPlace(f, level) || onStep(f, level) || plan.items.some(i => lvlOf(i) === level && !bothBarriers(d, i) && overlapAny(f, footprint(i))) ? ghostBad : ghostMat;
   }
 
   let drag = null, press = null;
@@ -1251,7 +1279,7 @@
     $('pl-fit').textContent = fit; $('pl-fit').dataset.tone = !g ? '' : seats < g && !plan.standing ? 'bad' : 'ok';
     $('pl-standing').checked = !!plan.standing;
     const nc = conflicts.size;
-    $('pl-conflicts').textContent = nc ? `${nc} ${nc === 1 ? 'peça está' : 'peças estão'} em conflito (a vermelho): sobrepostas, fora do piso ou em cima de colunas, escadas ou bar.` : '';
+    $('pl-conflicts').textContent = nc ? `${nc} ${nc === 1 ? 'peça está' : 'peças estão'} em conflito (a vermelho): sobrepostas, fora do piso, a meio de um degrau ou em cima de colunas, escadas ou bar.` : '';
     // botão do resumo na barra: mesas e lugares; com participantes, quanto falta ou sobra; conflitos num distintivo
     let chip = `${tables} ${tables === 1 ? 'mesa' : 'mesas'} · ${seats} lugares`;
     if (g && plan.standing) chip += ` · ${g} pessoas`;
