@@ -146,7 +146,9 @@
   scene.add(galleryGroup);
 
   /* ============ Helpers ============ */
-  function cv(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+  // willReadFrequently: a tela fica na memória normal e não na da placa gráfica. Quando o telemóvel retira a memória gráfica
+  // ao separador, as telas que lá estão ficam vazias, e as texturas (chão, paredes, colunas) voltavam pretas.
+  function cv(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h); return c; }
   function tex(c, rx = 1, ry = 1) {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
@@ -1199,19 +1201,31 @@
 
   // 5. Ambiente: fotografa a própria sala uma vez, a partir do centro.
   //    Cubo grande → reflexos; cubo de 16 px → harmónicas esféricas para a luz indireta de todos os materiais
-  {
-    const hidden = []; scene.traverse(o => {               // peças pequenas não se notam na captura e custariam shaders extra
+  //    Volta a correr (só os reflexos) quando o contexto gráfico é reposto: o que está na placa gráfica perde-se.
+  let envMeshes = null, envProbe = null;
+  function captureEnv() {
+    const first = !envMeshes, vis = [];
+    if (!first) {                                          // repõe a cena tal como estava na primeira captura
+      const show = (o, v) => { vis.push([o, o.visible]); o.visible = v; };
+      scene.traverse(o => { if (o.isMesh || o.isLine || o.isSprite) show(o, envMeshes.has(o)); });
+      [ceilingGroup, galleryGroup, realRails].forEach(g => show(g, true));
+      scene.environment = null; scene.remove(envProbe); scene.add(hemi);
+    }
+    const hidden = []; if (first) scene.traverse(o => {    // peças pequenas não se notam na captura e custariam shaders extra
       if (!o.visible || !(o.isMesh || o.isLine)) return;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       if (o.isInstancedMesh || o.isLine || o.geometry.boundingSphere.radius < 5) { o.visible = false; hidden.push(o); }
     });
+    if (first) { envMeshes = new Set(); scene.traverse(o => { if (o.visible && (o.isMesh || o.isLine || o.isSprite)) envMeshes.add(o); }); }
     const small = new THREE.WebGLCubeRenderTarget(16), big = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
     renderer.shadowMap.needsUpdate = true;
     const shoot = (rt, gain) => {                          // na captura dos reflexos as janelas são muito mais fortes do que a sala
       gardenMat.uniforms.gain.value = gain;
       const cam = new THREE.CubeCamera(0.1, 60, rt); cam.position.set(0, ENV_Y, 0); cam.update(renderer, scene);
     };
-    shoot(small, 1); shoot(big, 3.5); gardenMat.uniforms.gain.value = 1;
+    if (first) shoot(small, 1);
+    shoot(big, 3.5); gardenMat.uniforms.gain.value = 1;
+    if (first) {
     const probe = new THREE.LightProbe(), c = probe.sh.coefficients, px = new Uint8Array(16 * 16 * 4), dir = new THREE.Vector3(), basis = new Array(9); let total = 0;
     for (let f = 0; f < 6; f++) {
       renderer.readRenderTargetPixels(small, 0, 0, 16, 16, px, f);
@@ -1223,12 +1237,16 @@
       }
     }
     c.forEach(v => v.multiplyScalar(4 * Math.PI / total));
-    probe.intensity = 0.52; scene.add(probe);
+    probe.intensity = 0.52; envProbe = probe;
+    }
+    scene.add(envProbe);
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromCubemap(big.texture).texture;
     pmrem.dispose(); small.dispose(); big.dispose(); hidden.forEach(o => { o.visible = true; });
+    vis.reverse().forEach(([o, v]) => { o.visible = v; });
     scene.remove(hemi); building.remove(hemi);
   }
+  captureEnv();
 
   /* ============ Estado, câmara e controlos ============ */
   const BASE_FOV = 72;
@@ -1469,6 +1487,14 @@
     requestAnimationFrame(frame);
   }
   applyCamera(0); frame();
+  // o telemóvel pode retirar a memória gráfica ao separador (mudar de aplicação, muitos separadores abertos). O three.js volta a
+  // enviar geometria e texturas; aqui refaz-se o que só existia na placa gráfica. Se não for reposta, pede-se para recarregar.
+  const lostEl = document.getElementById('gl-lost'); let lostTimer = 0;
+  canvas.addEventListener('webglcontextlost', () => { clearTimeout(lostTimer); lostTimer = setTimeout(() => { lostEl.hidden = false; document.getElementById('gl-reload').focus(); }, 4000); });
+  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); lostEl.hidden = true; captureEnv(); touch(true); });
+  document.getElementById('gl-reload').addEventListener('click', () => location.reload());
+  mini.addEventListener('contextrestored', () => touch(false));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) touch(true); });
 
   window.Salao = {
     flyTo, setMode, planView, setPlanY, PLACES, PHOTO_POSES, get mode() { return mode; }, coarse, player, _test: { keys, updateWalk },
