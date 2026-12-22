@@ -313,9 +313,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .pl-form input[hidden] { display: none; }
 button[data-danger="true"] { background: #b8392e; color: #fff; }
 .status { margin: 0; font-size: 0.76rem; color: var(--panel-muted); line-height: 1.35; min-height: 1em; }
-.status[data-tone="bad"], .fit[data-tone="bad"], .conflicts { color: #c0392b; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .status[data-tone="bad"], :root:not([data-theme="light"]) .fit[data-tone="bad"], :root:not([data-theme="light"]) .conflicts { color: #ff8a7a; } }
-:root[data-theme="dark"] .status[data-tone="bad"], :root[data-theme="dark"] .fit[data-tone="bad"], :root[data-theme="dark"] .conflicts { color: #ff8a7a; }
+.status[data-tone="bad"], #tb-sum-text[data-tone="bad"] .sum-short, .fit[data-tone="bad"], .conflicts { color: #c0392b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .status[data-tone="bad"], :root:not([data-theme="light"]) #tb-sum-text[data-tone="bad"] .sum-short, :root:not([data-theme="light"]) .fit[data-tone="bad"], :root:not([data-theme="light"]) .conflicts { color: #ff8a7a; } }
+:root[data-theme="dark"] .status[data-tone="bad"], :root[data-theme="dark"] #tb-sum-text[data-tone="bad"] .sum-short, :root[data-theme="dark"] .fit[data-tone="bad"], :root[data-theme="dark"] .conflicts { color: #ff8a7a; }
 .zones { list-style: none; margin: -4px 0 0; padding: 0; display: grid; gap: 4px; }
 .zone { display: grid; grid-template-columns: 30px 28px minmax(0, 1fr) 30px 30px; gap: 4px; align-items: center; }
 .zone[data-hidden="true"] .zn-name, .zone[data-hidden="true"] .zn-color { opacity: 0.45; }
@@ -340,7 +340,29 @@ button[data-danger="true"] { background: #b8392e; color: #fff; }
 .levels { display: flex; }
 .levels button { flex: 1 1 0; color: var(--panel-text); }
 .guests { display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; gap: 8px; }
+.suggest { display: grid; gap: 8px; padding: 10px; border-radius: 6px; background: var(--chip); }
+.suggest[hidden] { display: none; }
+.suggest p { margin: 0; font-size: 0.8rem; line-height: 1.4; }
+.suggest p:empty { display: none; }
+#sug-add, .start-kind { background: var(--gold); color: var(--ink); }
+#sug-add:hover, .start-kind:hover { background: #e2bb6c; }
+#sug-add { padding: 9px 12px; font-weight: 600; }
 .summary { margin: 0; line-height: 1.4; }
+@media (max-width: 1000px) { .sum-ask { display: none; } }
+.sum-short { display: none; }
+@media (max-width: 640px) { .sum-long { display: none; } .sum-short { display: inline; } }
+
+/* novo evento */
+.start-card { display: grid; gap: 14px; max-height: calc(100dvh - 40px); overflow: auto; }
+.start-card h2, .start-card p { margin: 0; }
+.start-fields { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
+.start-kinds { display: grid; gap: 8px; }
+.start-kind { display: grid; gap: 2px; text-align: left; padding: 10px 14px; white-space: normal; }
+.start-kind strong { font-size: 0.95rem; }
+.start-kind span { font-size: 0.8rem; line-height: 1.35; }
+.start-kind[data-kind="empty"] { background: var(--chip); color: inherit; }
+.start-kind[data-kind="empty"]:hover { background: var(--chip-hover, var(--line)); }
+#start-close { justify-self: start; padding: 8px 12px; min-height: 44px; }
 .fit { margin: -6px 0 0; font-weight: 600; }
 .conflicts { margin: -4px 0 0; font-size: 0.78rem; line-height: 1.35; }
 .conflicts:empty, .fit:empty { display: none; }
@@ -613,12 +635,33 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
 <section class="tb-pop panel" id="pop-sum" role="dialog" aria-labelledby="pop-sum-t" hidden>
   <div class="pop-head"><h2 id="pop-sum-t">Resumo do plano</h2></div>
   <label class="guests">Participantes<input type="number" id="pl-guests" min="0" max="5000" inputmode="numeric" placeholder="0"></label>
+  <label class="check"><input type="checkbox" id="pl-standing"> De pé (cocktail): nem todos precisam de lugar</label>
   <p class="fit" id="pl-fit"></p>
+  <div class="suggest" id="suggest" hidden>
+    <label class="field">Mesas a acrescentar <select id="sug-type"></select></label>
+    <button id="sug-add"></button>
+    <p id="sug-note"></p>
+  </div>
   <p class="summary" id="pl-summary"></p>
   <table class="counts" id="pl-counts-wrap" hidden><caption class="sr">Peças por tipo</caption><tbody id="pl-counts"></tbody></table>
   <p class="conflicts" id="pl-conflicts"></p>
 </section>
 
+<section class="intro" id="start" role="dialog" aria-modal="true" aria-labelledby="start-title" hidden>
+  <div class="card panel start-card">
+    <h2 id="start-title">Novo evento</h2>
+    <div class="start-fields">
+      <label class="field">Nome <input type="text" id="start-name" maxlength="60" autocomplete="off" placeholder="Opcional"></label>
+      <label class="field">Participantes <input type="number" id="start-guests" min="0" max="5000" inputmode="numeric" value="80"></label>
+    </div>
+    <div class="start-kinds">
+      <button class="start-kind" data-kind="dinner"><strong>Jantar sentado</strong><span>Mesas redondas com lugar para todos</span></button>
+      <button class="start-kind" data-kind="cocktail"><strong>Cocktail de pé</strong><span>Mesas de apoio e lugares para um quarto das pessoas</span></button>
+      <button class="start-kind" data-kind="empty"><strong>Salão vazio</strong><span>Pões tudo à tua maneira</span></button>
+    </div>
+    <button id="start-close"></button>
+  </div>
+</section>
 <div class="tb-hint panel" id="tb-hint" role="status" hidden><span id="tb-hint-text"></span><button id="tb-hint-stop">Parar</button></div>
 <div class="selbar panel" id="selbar" hidden>
   <strong id="sel-title">Mesa</strong>
@@ -1948,20 +1991,33 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     if (m !== 'walk' && document.pointerLockElement) document.exitPointerLock();
     if (m !== 'walk' && camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); }
     if (m === 'orbit') { camera.position.set(10, 13.5, 17); orbit.target.set(0, 1, -0.5); orbit.update(); }
-    if (m === 'plan' && prev !== 'plan') planView('top');
     document.dispatchEvent(new CustomEvent('salao:mode', { detail: m }));
+    if (m === 'plan' && prev !== 'plan') planView('top');     // depois do evento: a barra já está visível e pode ser medida
   }
 
   // "top": planta vista de cima; "persp": perspetiva inclinada
+  let planY = 0, topPose = null;                         // altura do piso em planeamento; última planta enquadrada
   function planView(kind) {
     if (kind === 'top') {
-      // a barra de planeamento fica em cima: a planta centra-se no ecrã, um pouco descida para não ficar por baixo dela
-      const h = window.innerWidth < 640 ? 46 : 36;
-      camera.position.set(0, h, 1.2); orbit.target.set(0, 0, 1.2);
+      // enquadra o piso no espaço livre entre a barra de cima e a de baixo. Em ecrãs largos a planta
+      // fica deitada (bar à direita): o salão é comprido, e assim as mesas aparecem bem maiores
+      const W = window.innerWidth, H = window.innerHeight, wide = W > H;
+      const top = document.getElementById('planner').getBoundingClientRect().bottom || 60, bottom = document.querySelector('.dock').getBoundingClientRect().top || H - 70;
+      const free = Math.max(120, bottom - top - 16), across = wide ? HALL_L : HALL_W, down = wide ? HALL_W : HALL_L;
+      const ppm = Math.min(free / (down * 1.04), W / (across * 1.12));       // píxeis por metro no piso
+      const h = Math.max(orbit.minDistance, Math.min(orbit.maxDistance, H / ppm / (2 * Math.tan(BASE_FOV * Math.PI / 360))));
+      const shift = ((top + bottom) / 2 - H / 2) / ppm, e = h * 1e-4;        // o desvio mínimo "e" define a rotação
+      orbit.target.set(wide ? -shift : 0, planY, wide ? 0 : -shift);
+      camera.position.set(orbit.target.x + (wide ? e : 0), planY + h, orbit.target.z + (wide ? 0 : e));
     }
     else { camera.position.set(0, 24, 26); orbit.target.set(0, 0, 1); }
     orbit.update();
+    topPose = kind === 'top' ? camera.position.clone() : null;
   }
+  // rodar o telemóvel, redimensionar ou mudar de piso: volta a enquadrar só se a vista ainda não foi mexida
+  const topUntouched = () => mode === 'plan' && topPose && camera.position.distanceTo(topPose) < 0.01;
+  function setPlanY(y) { const fit = topUntouched(); planY = y; if (fit) planView('top'); }
+  window.addEventListener('resize', () => { if (topUntouched()) planView('top'); });
 
   /* ---------- input ---------- */
   window.addEventListener('keydown', e => {
@@ -2075,7 +2131,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
   applyCamera(0); frame();
 
   window.Salao = {
-    flyTo, setMode, planView, PLACES, PHOTO_POSES, get mode() { return mode; }, coarse, player, _test: { keys, updateWalk },
+    flyTo, setMode, planView, setPlanY, PLACES, PHOTO_POSES, get mode() { return mode; }, coarse, player, _test: { keys, updateWalk },
     // tudo o que o planeador de mesas (planner.js) precisa da cena
     env: {
       THREE, scene, camera, canvas, orbit, renderer, hooks, std, mergeGeos, M, box, COL, chairWood, chairCushion, clothMat,
@@ -2863,7 +2919,9 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
       e.preventDefault();
       const st = e.shiftKey ? 0.5 : 0.1, before = snapshot();
       const dx = e.code === 'ArrowLeft' ? -st : e.code === 'ArrowRight' ? st : 0, dz = e.code === 'ArrowUp' ? -st : e.code === 'ArrowDown' ? st : 0;
-      selItems().forEach(d => { d.x = r3(d.x + dx); d.z = r3(d.z + dz); placeObj(objs.get(d.id)); });
+      // no sentido do ecrã, com a planta ao alto ou deitada
+      const q = Math.round(orbit.getAzimuthalAngle() / (Math.PI / 2)) * Math.PI / 2, c = Math.round(Math.cos(q)), s = Math.round(Math.sin(q));
+      selItems().forEach(d => { d.x = r3(d.x + dx * c + dz * s); d.z = r3(d.z - dx * s + dz * c); placeObj(objs.get(d.id)); });
       commit(before);
     }
   });
@@ -2878,6 +2936,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     if (!isPlan) { arm(null); armZone(null); setMulti(false); ghost.visible = false; closePop(); setHint(''); }
     $('planner').hidden = !isPlan;
     applyLevel();
+    if (isPlan) maybeStart();
   });
 
   /* ================= Barra de planeamento: menus e instrução da ação em curso ================= */
@@ -2899,6 +2958,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     closePop();
     if (same) return;
     pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); openPop = { btn, pop };
+    if (pop.id === 'pop-sum') renderSuggest(missing);
     placePop(btn, pop);
     const first = pop.querySelector('select, input, button:not([disabled])'); if (first) first.focus({ preventScroll: true });
   }
@@ -2936,7 +2996,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
   function setLevel(l) {
     if (level === l) return;
     level = l; clearSel(); ghost.visible = false; armZone(null);
-    renderZones(); applyLevel();
+    renderZones(); applyLevel(); S.setPlanY(l === GAL ? E.GAL_Y : 0);
   }
   $('pl-lvl0').addEventListener('click', () => setLevel(0));
   $('pl-lvl1').addEventListener('click', () => setLevel(GAL));
@@ -3061,7 +3121,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     if (store.saving) { store.again = true; return; }
     store.saving = true;
     const rev = uid();
-    const body = { name: plan.name, guests: plan.guests || 0, items: plan.items.map(d => ({ ...d })), zones: plan.zones.map(z => ({ ...z })), kx: KX, kz: KZ, geo: GEO, rev, updatedAt: Date.now() };
+    const body = { name: plan.name, guests: plan.guests || 0, items: plan.items.map(d => ({ ...d })), zones: plan.zones.map(z => ({ ...z })), ...(plan.standing && { standing: true }), kx: KX, kz: KZ, geo: GEO, rev, updatedAt: Date.now() };
     try {
       if (store.kind === 'db') {
         store.lastRev = rev;
@@ -3107,7 +3167,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     return items;
   }
   function loadPlan(p) {
-    plan = { id: p.id, name: p.name || 'Sem nome', guests: p.guests || 0, items: [], zones: (p.zones || []).map(z => ({ ...z })) };
+    plan = { id: p.id, name: p.name || 'Sem nome', guests: p.guests || 0, standing: !!p.standing, items: [], zones: (p.zones || []).map(z => ({ ...z })) };
     store.lastRev = p.rev || null; past = []; future = []; clearSel();
     setItems(migrateItems(p));
     $('pl-guests').value = plan.guests || '';
@@ -3129,26 +3189,26 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
         plansList = snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
         const cur = plan.id && plansList.find(p => p.id === plan.id);
         if (first) {
-          first = false;
+          first = false; storeReady = true;
           // abre o plano editado mais recentemente, se ainda não se mexeu no original
           if (!plan.id && !past.length && plansList.length) { loadPlan(sortPlans()[0]); status('Plano partilhado carregado.', 'ok'); return; }
         }
         // alteração feita por outra pessoa: aplica-a se não estiveres a arrastar nada
         if (cur && cur.rev !== store.lastRev && !drag && !store.saving && !store.dirty) {
           const keep = selected;
-          plan.name = cur.name; plan.guests = cur.guests || 0; plan.zones = (cur.zones || []).map(z => ({ ...z })); store.lastRev = cur.rev;
+          plan.name = cur.name; plan.guests = cur.guests || 0; plan.standing = !!cur.standing; plan.zones = (cur.zones || []).map(z => ({ ...z })); store.lastRev = cur.rev;
           setItems(migrateItems(cur)); if (keep && objs.has(keep)) select(keep);
           $('pl-guests').value = plan.guests || '';
           status('Atualizado com alterações de outra pessoa.', 'ok');
         }
-        refreshPlanSelect();
+        refreshPlanSelect(); maybeStart();
       }, () => status('Perdeu-se a ligação aos planos guardados. Recarrega a página.', 'bad'));
     } else {
       store.kind = 'local';
       const all = readLocal();
       plansList = Object.entries(all).map(([id, p]) => ({ id, ...p }));
       if (plansList.length) loadPlan(sortPlans()[0]);
-      refreshPlanSelect();
+      refreshPlanSelect(); storeReady = true; maybeStart();
     }
     $('pl-where').textContent = store.kind === 'db' ? 'Fica gravado para todos os que abrem esta página.' : 'Fica gravado neste browser, só para ti.';
     initCfg();
@@ -3233,6 +3293,82 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     });
     $('pl-counts-wrap').hidden = !rows.length;
   }
+  /* ================= Mesas sugeridas a partir dos participantes ================= */
+  const grow = (fs, m) => fs.map(f => f.kind === 'c' ? { ...f, r: f.r + m } : { ...f, hw: f.hw + m, hd: f.hd + m });
+  // devolve até "need" posições livres para um tipo de peça no piso, respeitando as regras de conflito
+  // e ainda: passagem entre mesas, degraus dos estrados, peças já postas e zonas marcadas
+  // sides: junto às laterais, com o meio livre para circular (cocktail)
+  function freeSpots(type, need, lvl, sides) {
+    let hx = 0, hz = 0;
+    footprint({ type, x: 0, z: 0, rot: 0 }).forEach(f => {
+      hx = Math.max(hx, Math.abs(f.x) + (f.kind === 'c' ? f.r : f.hw)); hz = Math.max(hz, Math.abs(f.z) + (f.kind === 'c' ? f.r : f.hd));
+    });
+    const taken = plan.items.filter(d => lvlOf(d) === lvl).map(footprint);
+    const zones = plan.zones.filter(z => (z.lvl || 0) === lvl).map(z => obb((z.x0 + z.x1) / 2, (z.z0 + z.z1) / 2, (z.x1 - z.x0) / 2, (z.z1 - z.z0) / 2, 0));
+    const free = (x, z, aisle) => {
+      const f = footprint({ type, x, z, rot: 0 }), wide = grow(f, aisle);
+      if (badPlace(lvl === GAL ? f : grow(f, 0.4), lvl) || taken.some(t => overlapAny(wide, t)) || overlapAny(f, zones)) return false;
+      if (lvl === GAL) return true;
+      for (const i of [-1, -0.5, 0, 0.5, 1]) for (const j of [-1, -0.5, 0, 0.5, 1]) if (groundAt(x + i * (hx + 0.1), z + j * (hz + 0.1), 0) > 0.01) return false;
+      return true;
+    };
+    if (lvl === GAL) {                                   // a galeria é estreita e curva: a primeira posição livre serve
+      const out = [];
+      for (let z = -HZ + hz; z <= HZ - hz && out.length < need; z += 0.25) for (let x = -HX + hx; x <= HX - hx && out.length < need; x += 0.25) {
+        if (out.some(q => Math.abs(q.x - x) < 2 * hx + 0.45 && Math.abs(q.z - z) < 2 * hz + 0.45)) continue;
+        if (free(x, z, 0.45)) out.push({ x, z });
+      }
+      return out;
+    }
+    // rés-do-chão: filas alinhadas dos dois lados do corredor central, da disposição mais folgada para a mais apertada
+    let best = [];
+    for (const [centre, aisle] of [[1.4, 0.9], [1.2, 0.6], [1.0, 0.45]]) {
+      const px = 2 * hx + aisle, pz = 2 * hz + aisle;
+      let layout = [];
+      for (let ph = 0; ph < pz; ph += 0.3) {
+        const spots = [];
+        for (let z = -HZ + ph; z < HZ; z += pz) for (let c = 0; centre / 2 + hx + c * px < HX; c++) for (const sg of [-1, 1]) {
+          const x = sg * (centre / 2 + hx + c * px); if (free(x, z, aisle)) spots.push({ x, z, c });
+        }
+        if (spots.length > layout.length) layout = spots;
+      }
+      if (layout.length > best.length) best = layout;
+      if (best.length >= need) break;
+    }
+    // poucas mesas ficam juntas ao centro; só se abre mais uma coluna quando as filas já estão compridas
+    const zc = best.reduce((a, q) => a + q.z, 0) / (best.length || 1);
+    if (sides) return best.sort((a, b) => b.c - a.c || Math.abs(a.z - zc) - Math.abs(b.z - zc)).slice(0, need);
+    for (let c = 1; c <= 8; c++) {
+      const near = best.filter(q => q.c < c).sort((a, b) => Math.abs(a.z - zc) - Math.abs(b.z - zc) || a.c - b.c).slice(0, 2 * c * (2 * c + 2));
+      if (near.length >= need) return near.slice(0, need);
+    }
+    return best.slice().sort((a, b) => Math.abs(a.z - zc) - Math.abs(b.z - zc) || a.c - b.c).slice(0, need);
+  }
+  // junta as peças ao plano sem mexer no histórico (quem chama decide); numera as mesas fila a fila
+  function placeMany(type, spots) {
+    return spots.slice().sort((a, b) => a.z - b.z || a.x - b.x).map(q => {
+      const d = { id: uid(), type, x: r3(q.x), z: r3(q.z), rot: 0 };
+      if (level === GAL) d.lvl = GAL;
+      if (TYPES[type].seats) d.n = nextNumber();
+      plan.items.push(d); objs.set(d.id, buildObj(d)); return d.id;
+    });
+  }
+  let sugSpots = [], missing = 0;
+  function renderSuggest(m) {
+    missing = m; $('suggest').hidden = m <= 0;
+    if (m <= 0 || $('pop-sum').hidden) return;           // só se calcula com o resumo aberto
+    const sel = $('sug-type'), cur = sel.value || 'r10'; sel.textContent = '';
+    TYPE_ORDER.filter(k => TYPES[k].seats).forEach(k => sel.add(new Option(`${TYPES[k].short} (${TYPES[k].seats} lugares)`, k)));
+    sel.value = cur; if (!sel.value) sel.selectedIndex = 0;
+    const T = TYPES[sel.value], need = Math.ceil(m / T.seats), where = level === GAL ? 'na galeria' : 'no rés-do-chão';
+    sugSpots = freeSpots(sel.value, need, level);
+    const n = sugSpots.length;
+    $('sug-add').disabled = !n;
+    $('sug-add').textContent = n ? `Pôr ${n} ${n === 1 ? 'mesa' : 'mesas'} ${where}` : `Não cabem mais ${where}`;
+    $('sug-note').textContent = n < need ? `São precisas ${need}, mas com passagem livre ${n ? `só cabem ${n}` : 'não cabe nenhuma'} ${where}. Experimenta outro tipo de mesa ou o outro piso.`
+      : (plan.zones.some(z => (z.lvl || 0) === level) ? 'Ficam alinhadas, com passagem entre elas e fora das zonas marcadas.' : 'Ficam alinhadas e com passagem entre elas.');
+  }
+
   function updatePanel() {
     let tables = 0, seats = 0, other = 0, shelves = 0, barriers = 0, upT = 0, upS = 0;
     plan.items.forEach(d => {
@@ -3249,19 +3385,27 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     if (upT) text += ` Na galeria: ${upT} ${upT === 1 ? 'mesa' : 'mesas'}, ${upS} lugares.`;
     const g = plan.guests || 0;
     let fit = '';
-    if (g) fit = seats > g ? `Sobram ${seats - g} lugares.` : seats < g ? `Faltam ${g - seats} lugares.` : 'Lugares certos para os participantes.';
+    if (g && plan.standing) fit = `Cocktail de pé: ${seats} lugares sentados para ${g} pessoas.`;
+    else if (g) fit = seats > g ? `Sobram ${seats - g} lugares.` : seats < g ? `Faltam ${g - seats} lugares.` : 'Lugares certos para os participantes.';
     $('pl-summary').textContent = text;
     renderCounts();
-    $('pl-fit').textContent = fit; $('pl-fit').dataset.tone = !g ? '' : seats < g ? 'bad' : 'ok';
+    $('pl-fit').textContent = fit; $('pl-fit').dataset.tone = !g ? '' : seats < g && !plan.standing ? 'bad' : 'ok';
+    $('pl-standing').checked = !!plan.standing;
     const nc = conflicts.size;
     $('pl-conflicts').textContent = nc ? `${nc} ${nc === 1 ? 'peça está' : 'peças estão'} em conflito (a vermelho): sobrepostas, fora do piso ou em cima de colunas, escadas ou bar.` : '';
     // botão do resumo na barra: mesas e lugares; com participantes, quanto falta ou sobra; conflitos num distintivo
     let chip = `${tables} ${tables === 1 ? 'mesa' : 'mesas'} · ${seats} lugares`;
-    if (g) chip += seats < g ? ` · faltam ${g - seats}` : seats > g ? ` · sobram ${seats - g}` : ' · certo';
-    // no telemóvel esconde-se a parte das mesas (CSS), fica só lugares e participantes
+    if (g && plan.standing) chip += ` · ${g} pessoas`;
+    else if (g) chip += seats < g ? ` · faltam ${g - seats}` : seats > g ? ` · sobram ${seats - g}` : ' · certo';
+    // no telemóvel (CSS) fica só "lugares / participantes", para o nome do plano caber
     const sumEl = $('tb-sum-text'); sumEl.textContent = '';
     const tPart = document.createElement('span'); tPart.className = 'sum-tables'; tPart.textContent = `${tables} ${tables === 1 ? 'mesa' : 'mesas'} · `;
-    sumEl.append(tPart, chip.replace(/^[^·]*· /, ''));
+    const rest = document.createElement('span'); rest.className = g ? 'sum-long' : ''; rest.textContent = chip.replace(/^[^·]*· /, '');
+    sumEl.append(tPart, rest);
+    if (g) { const short = document.createElement('span'); short.className = 'sum-short'; short.textContent = `${seats} / ${g}`; sumEl.append(short); }
+    sumEl.dataset.tone = g && seats < g && !plan.standing ? 'bad' : '';
+    if (!g) { const ask = document.createElement('span'); ask.className = 'sum-ask'; ask.textContent = ' · quantas pessoas?'; sumEl.append(ask); }
+    renderSuggest(g && !plan.standing ? g - seats : 0);
     const badge = $('tb-badge'); badge.hidden = !nc; badge.textContent = nc;
     $('tb-sum').setAttribute('aria-label', `Resumo do plano: ${chip}${nc ? `, ${nc} em conflito` : ''}`);
     $('pl-undo').disabled = !past.length; $('pl-redo').disabled = !future.length;
@@ -3301,21 +3445,21 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     const p = plansList.find(x => x.id === v); if (p) { loadPlan(p); status('Plano aberto.', 'ok'); }
   });
 
-  // formulário único para novo / duplicar / renomear / apagar
+  // formulário único para duplicar / renomear / apagar
   let formMode = null;
   function openForm(kind) {
     formMode = kind;
     const f = $('pl-form'), input = $('pl-name'), ok = $('pl-ok');
     f.hidden = false;
     input.hidden = kind === 'delete';
-    $('pl-form-label').textContent = { new: 'Nome do novo plano (começa vazio)', dup: 'Nome da cópia', rename: 'Novo nome', delete: `Apagar "${plan.name}"? Não dá para desfazer.` }[kind];
-    ok.textContent = { new: 'Criar', dup: 'Duplicar', rename: 'Guardar nome', delete: 'Apagar' }[kind];
+    $('pl-form-label').textContent = { dup: 'Nome da cópia', rename: 'Novo nome', delete: `Apagar "${plan.name}"? Não dá para desfazer.` }[kind];
+    ok.textContent = { dup: 'Duplicar', rename: 'Guardar nome', delete: 'Apagar' }[kind];
     ok.dataset.danger = kind === 'delete' ? 'true' : 'false';
     input.value = kind === 'rename' ? plan.name : kind === 'dup' ? plan.name + ' (cópia)' : '';
     if (!input.hidden) setTimeout(() => input.focus(), 0);
   }
   const closeForm = () => { $('pl-form').hidden = true; formMode = null; };
-  $('pl-new').addEventListener('click', () => openForm('new'));
+  $('pl-new').addEventListener('click', () => openStart(false));
   $('pl-dup').addEventListener('click', () => openForm('dup'));
   $('pl-rename').addEventListener('click', () => openForm('rename'));
   $('pl-del').addEventListener('click', () => openForm('delete'));
@@ -3324,12 +3468,11 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     e.preventDefault();
     const name = $('pl-name').value.trim().slice(0, 60);
     if (formMode !== 'delete' && !name) { $('pl-name').focus(); return; }
-    if (formMode === 'new' || formMode === 'dup') {
-      const items = formMode === 'dup' ? plan.items.map(d => ({ ...d, id: uid() })) : [];
-      const zones = formMode === 'dup' ? plan.zones.map(z => ({ ...z, id: uid() })) : [];
-      plan = { id: null, name, guests: formMode === 'dup' ? plan.guests : 0, items: [], zones };
+    if (formMode === 'dup') {
+      if (store.dirty) { clearTimeout(store.timer); save(); }
+      const items = plan.items.map(d => ({ ...d, id: uid() })), zones = plan.zones.map(z => ({ ...z, id: uid() }));
+      plan = { id: null, name, guests: plan.guests, standing: plan.standing, items: [], zones };
       past = []; future = []; clearSel(); setItems(items);
-      if (formMode === 'new') $('pl-guests').value = '';
       scheduleSave();
     } else if (formMode === 'rename') {
       plan.name = name; scheduleSave();
@@ -3352,6 +3495,50 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     plan.guests = Math.max(0, Math.min(5000, parseInt(e.target.value, 10) || 0));
     updatePanel(); clearTimeout(guestTimer); guestTimer = setTimeout(scheduleSave, 500);
   });
+  $('pl-standing').addEventListener('change', e => { plan.standing = e.target.checked; updatePanel(); scheduleSave(); });
+  $('sug-type').addEventListener('change', () => renderSuggest(missing));
+  $('sug-add').addEventListener('click', () => {
+    if (!sugSpots.length) return;
+    const all = sugSpots.length * TYPES[$('sug-type').value].seats >= missing, before = snapshot();
+    selectMany(placeMany($('sug-type').value, sugSpots)); commit(before);    // um só "Desfazer" retira todas
+    if (all) closePop(true);                              // se ainda faltarem lugares, o resumo fica aberto
+  });
+
+  /* ================= Novo evento: ponto de partida ================= */
+  let startSeen = false, storeReady = false;
+  function openStart(first) {
+    startSeen = true; closePop(); arm(null); armZone(null); setMulti(false);
+    $('start-name').value = '';
+    $('start-close').textContent = first ? 'Ver primeiro o exemplo' : 'Cancelar';
+    $('start').hidden = false; $('start-guests').focus(); if (!S.coarse) $('start-guests').select();
+  }
+  function closeStart() { $('start').hidden = true; $('tb-add').focus(); }
+  // a primeira vez que se planeia, sem planos guardados nem alterações, começa-se por aqui
+  function maybeStart() { if (storeReady && !startSeen && S.mode === 'plan' && !plan.id && !past.length && !plansList.length) openStart(true); }
+  async function createEvent(kind) {
+    if (store.dirty) { clearTimeout(store.timer); save(); }                   // não perder a última alteração do plano que se fecha
+    const guests = Math.max(0, Math.min(5000, parseInt($('start-guests').value, 10) || 0));
+    const base = $('start-name').value.trim() || { dinner: 'Jantar', cocktail: 'Cocktail', empty: 'Evento' }[kind];
+    const names = new Set(plansList.map(q => q.name)); let name = base; for (let i = 2; names.has(name); i++) name = `${base} (${i})`;
+    plan = { id: null, name, guests, standing: kind === 'cocktail', items: [], zones: [] };
+    past = []; future = []; clearSel(); setItems([]); setLevel(0);
+    const put = (type, n) => { if (n > 0) placeMany(type, freeSpots(type, n, 0, kind === 'cocktail')); };
+    if (kind === 'dinner') put('r10', Math.ceil(guests / TYPES.r10.seats));
+    if (kind === 'cocktail') { put('buffet', 2 * Math.ceil(guests / 80)); put('re4', Math.ceil(guests / 4 / TYPES.re4.seats)); }
+    $('pl-guests').value = guests || '';
+    refresh(); scheduleSave(); refreshPlanSelect(); closeStart();
+    if (kind === 'dinner' && missing > 0) togglePop($('tb-sum'));             // não coube toda a gente: mostra logo o que falta
+  }
+  document.querySelectorAll('.start-kind').forEach(b => b.addEventListener('click', () => createEvent(b.dataset.kind)));
+  $('start-close').addEventListener('click', closeStart);
+  window.addEventListener('keydown', e => {
+    if ($('start').hidden) return;
+    if (e.code === 'Escape') { e.stopImmediatePropagation(); closeStart(); }
+    else if (e.code === 'Tab') {                          // o foco não sai do painel
+      const f = [...$('start').querySelectorAll('input, button')], i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+  }, true);
   $('pl-snap').addEventListener('change', e => { snap = e.target.checked; });
   $('pl-undo').addEventListener('click', undo);
   $('pl-redo').addEventListener('click', redo);
@@ -3502,7 +3689,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     if (!canDownload) return;
     const body = { app: FILE_APP, version: 1, name: plan.name, guests: plan.guests || 0,
       items: plan.items.map(({ id, type, x, z, rot, n, lvl }) => ({ id, type, x, z, rot, n, lvl })),
-      zones: plan.zones.map(z => ({ ...z })), kx: KX, kz: KZ, geo: GEO, savedAt: new Date().toISOString() };
+      zones: plan.zones.map(z => ({ ...z })), ...(plan.standing && { standing: true }), kx: KX, kz: KZ, geo: GEO, savedAt: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(body, null, 1)], { type: 'application/json' });
     try { await saveBlob(blob, `plano-${fileSlug()}.json`); status('Ficheiro do plano descarregado.', 'ok'); }
     catch (err) { downloadError(err, 'Não foi possível guardar o ficheiro.'); }
@@ -3528,7 +3715,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
         lvl: z.lvl === GAL ? GAL : 0, x0: Math.min(c[0], c[1]), x1: Math.max(c[0], c[1]), z0: Math.min(c[2], c[3]), z1: Math.max(c[2], c[3]), hidden: !!z.hidden };
     }).filter(Boolean);
     return { name: String(o.name || 'Plano importado').trim().slice(0, 60) || 'Plano importado',
-      guests: Math.round(num(o.guests, 0, 5000) || 0), items, zones,
+      guests: Math.round(num(o.guests, 0, 5000) || 0), standing: o.standing === true, items, zones,
       kx: num(o.kx, 0.1, 10) || KX, kz: num(o.kz, 0.1, 10) || KZ, geo: Math.round(num(o.geo, 1, GEO) || GEO) };
   }
   async function openPlanFile(file) {
@@ -3539,7 +3726,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
     if (!p) { status('Esse ficheiro não é um plano deste salão.', 'bad'); return; }
     const names = new Set(plansList.map(q => q.name));
     let name = p.name; for (let i = 2; names.has(name); i++) name = `${p.name} (${i})`;
-    plan = { id: null, name, guests: p.guests, items: [], zones: p.zones };
+    plan = { id: null, name, guests: p.guests, standing: p.standing, items: [], zones: p.zones };
     past = []; future = []; clearSel(); setItems(migrateItems(p));
     $('pl-guests').value = plan.guests || '';
     scheduleSave(); refreshPlanSelect();
@@ -3672,7 +3859,7 @@ body.touch .hint, body.touch.can-return .hint { top: calc(72px + env(safe-area-i
   /* ================= Arranque ================= */
   loadOriginal();
   initStore();
-  window.SalaoPlanner = { get selSet() { return selSet; }, selectMany, toggleSel, duplicateSelected, rotateSelected, removeSelected, setMulti, TYPES, get plan() { return plan; }, addItem, select, drawPlan, get conflicts() { return conflicts; }, arm, setLevel, migrateItems, magnet, wallSnap, footprint, openCfg, closeCfg, receiveCfg, get cfg() { return cfgState; }, DEFAULT_DIMS, armZone, finishZone, get zoneDraw() { return zoneDraw; } };
+  window.SalaoPlanner = { get selSet() { return selSet; }, selectMany, toggleSel, duplicateSelected, rotateSelected, removeSelected, setMulti, TYPES, get plan() { return plan; }, addItem, select, drawPlan, get conflicts() { return conflicts; }, arm, setLevel, migrateItems, magnet, wallSnap, footprint, openCfg, closeCfg, receiveCfg, get cfg() { return cfgState; }, DEFAULT_DIMS, freeSpots, armZone, finishZone, get zoneDraw() { return zoneDraw; } };
 })();
 </script>
 <script>
