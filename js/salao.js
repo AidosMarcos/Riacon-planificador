@@ -51,32 +51,34 @@
   // estrados de madeira [x0, x1, z0, z1, altura] — fonte única para 3D, colisões, minimapa e planta
   // A faixa elevada tem a mesma largura real (PB) em todo o perímetro: laterais de ponta a ponta
   // (incluindo junto ao bar) e topo do palco, dos dois lados deste.
+  const LAT_Z0 = -9.0 / KZ;   // onde as laterais (40 cm) descem para o piso do bar (30 cm): junto à 1.ª coluna, longe das escadas
   const PLATFORMS = [
     // lateral esquerda (jardim): em frente à porta principal desce para um patamar mais baixo, com espelho de azulejo,
     // que não chega ao chão (ao contrário da casa de banho)
-    [-HX, -PI_X, -HZ, MAIN_DOOR_Z - MAIN_LAND_HW, 0.4], [-HX, -PI_X, MAIN_DOOR_Z + MAIN_LAND_HW, HZ, 0.4],
+    [-HX, -PI_X, LAT_Z0, MAIN_DOOR_Z - MAIN_LAND_HW, 0.4], [-HX, -PI_X, MAIN_DOOR_Z + MAIN_LAND_HW, HZ, 0.4],
     [-HX, -PI_X, MAIN_DOOR_Z - MAIN_LAND_HW, MAIN_DOOR_Z + MAIN_LAND_HW, MAIN_LAND_H, 'azulejo'],
-    [PI_X, HX, -HZ, WC_DOOR_Z - 1.4, 0.4], [PI_X, HX, WC_DOOR_Z + 1.4, HZ, 0.4],       // lateral direita, interrompida na porta
+    [PI_X, HX, LAT_Z0, WC_DOOR_Z - 1.4, 0.4], [PI_X, HX, WC_DOOR_Z + 1.4, HZ, 0.4],       // lateral direita, interrompida na porta
     [PI_X, HX, WC_DOOR_Z - 1.4, WC_DOOR_Z - 1.05, 0.2], [PI_X, HX, WC_DOOR_Z + 1.05, WC_DOOR_Z + 1.4, 0.2],  // degraus
     [-PI_X, -ST_R / KX, HZ - PB / KZ, HZ, 0.4], [ST_R / KX, PI_X, HZ - PB / KZ, HZ, 0.4],   // faixa do topo, ao lado do palco
     // entre o arco do palco e a faixa (fica por baixo do palco e dos lanços, que são mais altos): sem folgas de chão
     [-ST_R / KX, -LAND_X1 / KX, HZ - PB / KZ, HZ, 0.4], [LAND_X1 / KX, ST_R / KX, HZ - PB / KZ, HZ, 0.4],
   ];
-  // Zona do bar: à mesma altura das laterais (é tudo um só piso elevado) e com a frente em arco, que encontra cada
-  // lateral num canto. Medido nas fotos: 0,95 m à frente do balcão, a meio, e canto a 7,8 m do meio do salão (metros reais).
-  const PLAT_H = 0.4, APSE_X = PI_X * KX, APSE_Z0 = -13.73, APSE_Z1 = -7.8;
+  // Zona do bar, com as escadas dos cantos: um só piso, 10 cm mais baixo do que as laterais, e frente em arco que encontra
+  // cada lateral num canto; o piso continua pela faixa lateral até ao degrau (LAT_Z0). Medido nas fotos: 0,95 m à frente do balcão, a meio, e canto a 7,8 m do meio do salão (metros reais).
+  const PLAT_H = 0.3, APSE_X = PI_X * KX, APSE_Z0 = -13.73, APSE_Z1 = -7.8;
   const APSE_R = (APSE_X ** 2 + (APSE_Z1 - APSE_Z0) ** 2) / (2 * (APSE_Z1 - APSE_Z0)), APSE_ZC = APSE_Z0 + APSE_R;
-  const inBarPlatW = (x, z) => Math.abs(x) <= APSE_X && z < APSE_Z1 && z < APSE_ZC - Math.sqrt(APSE_R ** 2 - x * x);
+  const inBarPlatW = (x, z) => Math.abs(x) > APSE_X ? z < LAT_Z0 * KZ : z < APSE_Z1 && z < APSE_ZC - Math.sqrt(APSE_R ** 2 - x * x);
   const BAR_PLAT = (() => {
     const pts = [], n = 48, a = Math.asin(APSE_X / APSE_R);
     for (let k = 0; k <= n; k++) { const t = -a + 2 * a * k / n; pts.push([APSE_R * Math.sin(t), APSE_ZC - APSE_R * Math.cos(t)]); }
-    return pts.concat([[APSE_X, -HZ * KZ], [-APSE_X, -HZ * KZ]]);
+    const zs = LAT_Z0 * KZ, xo = HX * KX, zo = -HZ * KZ;
+    return pts.concat([[APSE_X, zs], [xo, zs], [xo, zo], [-xo, zo], [-xo, zs], [-APSE_X, zs]]);
   })();
   // Escadas dos cantos do lado do bar, em U: a entrada está virada para o bar (para o centro do salão).
   // 1.º lanço: sobe da faixa elevada em direção à parede lateral; patamar intermédio encostado a essa parede;
   // 2.º lanço: volta para trás junto à parede do bar e chega à galeria do topo. Abertura na laje por cima.
-  const CS_BASE = 0.4, CS_NF = 9, CS_T = 0.22, CS_FW = 1.0, CS_SPINE = 0.1, CS_LAND = 0.95;
-  const CS_RISE = (GAL_Y - CS_BASE) / (2 * (CS_NF + 1));              // 20 espelhos de 18 cm
+  const CS_BASE = PLAT_H, CS_NF = 9, CS_T = 0.22, CS_FW = 1.0, CS_SPINE = 0.1, CS_LAND = 0.95;
+  const CS_RISE = (GAL_Y - CS_BASE) / (2 * (CS_NF + 1));              // 20 espelhos de 18,5 cm
   const CS_MID = CS_BASE + (CS_NF + 1) * CS_RISE;                     // altura do patamar intermédio (2,2 m)
   const CS_RUN = CS_NF * CS_T;                                        // comprimento de cada lanço (1,98 m)
   const CS_XO = HX * KX, CS_XL = CS_XO - CS_LAND, CS_XA = CS_XL - CS_RUN;   // |x|: parede, início do patamar, pé/topo dos lanços
@@ -1046,7 +1048,7 @@
     { solid: true, c: inStairs, h: (x, z) => ramp(x, z) },
     { solid: true, c: (x, z) => inMassifW(x * KX, z * KZ), h: () => GAL_Y },
     { solid: false, c: inGallery, h: () => GAL_Y },
-    { solid: true, c: (x, z) => { const r = Math.hypot(x, z - BAR_CZ); return r > BAR_R - 0.75 && r < BAR_R + 0.35 && Math.abs(x) < BAR_HW + 0.2; }, h: () => 1.5 },   // balcão (altura real: não bloqueia a galeria)
+    { solid: true, c: (x, z) => { const r = Math.hypot(x, z - BAR_CZ); return r > BAR_R - 0.75 && r < BAR_R + 0.35 && Math.abs(x) < BAR_HW + 0.2; }, h: () => 1.4 },   // balcão (altura real: não bloqueia a galeria)
     { solid: true, c: (x, z) => Math.abs(x) < BAR_HW && z < -17.1, h: () => 2.6 }
   ];
   const circles = [
@@ -1420,7 +1422,8 @@
     g.fillRect(...toM(-1.4, -13.5), 2.8 * ms, 21.6 * ms);
     const polyW = (pts) => { g.beginPath(); pts.forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](...toM(x / KX, z / KZ))); g.closePath(); g.fill(); };
     polyW(STAGE_OUTLINE);
-    g.strokeStyle = 'rgba(126,47,43,0.7)'; g.lineWidth = 1.5; g.beginPath(); BAR_PLAT.slice(0, -2).forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](...toM(x / KX, z / KZ))); g.stroke();
+    g.strokeStyle = 'rgba(126,47,43,0.7)'; g.lineWidth = 1.5; g.beginPath(); BAR_PLAT.slice(0, -6).forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](...toM(x / KX, z / KZ)));
+    [-1, 1].forEach(sg => { g.moveTo(...toM(sg * PI_X, LAT_Z0)); g.lineTo(...toM(sg * HX, LAT_Z0)); }); g.stroke();   // degrau nas laterais
     g.fillStyle = '#c9b89a'; FLIGHT_OUTLINES.forEach(polyW); polyW(LANDING_OUTLINE);
     CORNER_STAIRS.forEach(c => polyW([[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]]));
     g.fillStyle = '#6f4326'; g.fillRect(...toM(-HX, MAIN_DOOR_Z - 1.1), 0.5 * ms, 2.2 * ms);
@@ -1472,7 +1475,7 @@
     // tudo o que o planeador de mesas (planner.js) precisa da cena
     env: {
       THREE, scene, camera, canvas, orbit, renderer, hooks, std, mergeGeos, M, box, COL, chairWood, chairCushion, clothMat,
-      shMat, shGeo, touch, plantGroup, HX, HZ, GX, GZ, GXE, GZE, ellPts, HALL_W, HALL_L, GAL_Y, colPos, BAR_CZ, BAR_R, BAR_A, BAR_HW, BALC_Z, PLATFORMS, BAR_PLAT, WC_DOOR_Z, MAIN_DOOR_Z,
+      shMat, shGeo, touch, plantGroup, HX, HZ, GX, GZ, GXE, GZE, ellPts, HALL_W, HALL_L, GAL_Y, colPos, BAR_CZ, BAR_R, BAR_A, BAR_HW, BALC_Z, PLATFORMS, BAR_PLAT, LAT_Z0, PI_X, WC_DOOR_Z, MAIN_DOOR_Z,
       STAGE_H, ST_ZC, ST_R, FL_R1, FL_R2, FL_A0, FL_A1, WALK_Z, LAND_Z, RECESS_HX, STAGE_OUTLINE, FLIGHT_OUTLINES, LANDING_OUTLINE,
       inStairs, surfaces, KX, KZ, AREA_M2, DX, PI_X, PB, CORNER_STAIRS, galleryGroup, realRails,
       inGalleryW: (x, z) => inGallery(x / KX, z / KZ), inStageW
