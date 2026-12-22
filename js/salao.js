@@ -51,23 +51,34 @@
   // estrados de madeira [x0, x1, z0, z1, altura] — fonte única para 3D, colisões, minimapa e planta
   // A faixa elevada tem a mesma largura real (PB) em todo o perímetro: laterais de ponta a ponta
   // (incluindo junto ao bar) e topo do palco, dos dois lados deste.
+  const LAT_Z0 = -9.0 / KZ;   // onde as laterais (40 cm) descem para o piso do bar (30 cm): junto à 1.ª coluna, longe das escadas
   const PLATFORMS = [
     // lateral esquerda (jardim): em frente à porta principal desce para um patamar mais baixo, com espelho de azulejo,
     // que não chega ao chão (ao contrário da casa de banho)
-    [-HX, -PI_X, -HZ, MAIN_DOOR_Z - MAIN_LAND_HW, 0.4], [-HX, -PI_X, MAIN_DOOR_Z + MAIN_LAND_HW, HZ, 0.4],
+    [-HX, -PI_X, LAT_Z0, MAIN_DOOR_Z - MAIN_LAND_HW, 0.4], [-HX, -PI_X, MAIN_DOOR_Z + MAIN_LAND_HW, HZ, 0.4],
     [-HX, -PI_X, MAIN_DOOR_Z - MAIN_LAND_HW, MAIN_DOOR_Z + MAIN_LAND_HW, MAIN_LAND_H, 'azulejo'],
-    [PI_X, HX, -HZ, WC_DOOR_Z - 1.4, 0.4], [PI_X, HX, WC_DOOR_Z + 1.4, HZ, 0.4],       // lateral direita, interrompida na porta
+    [PI_X, HX, LAT_Z0, WC_DOOR_Z - 1.4, 0.4], [PI_X, HX, WC_DOOR_Z + 1.4, HZ, 0.4],       // lateral direita, interrompida na porta
     [PI_X, HX, WC_DOOR_Z - 1.4, WC_DOOR_Z - 1.05, 0.2], [PI_X, HX, WC_DOOR_Z + 1.05, WC_DOOR_Z + 1.4, 0.2],  // degraus
     [-PI_X, -ST_R / KX, HZ - PB / KZ, HZ, 0.4], [ST_R / KX, PI_X, HZ - PB / KZ, HZ, 0.4],   // faixa do topo, ao lado do palco
     // entre o arco do palco e a faixa (fica por baixo do palco e dos lanços, que são mais altos): sem folgas de chão
     [-ST_R / KX, -LAND_X1 / KX, HZ - PB / KZ, HZ, 0.4], [LAND_X1 / KX, ST_R / KX, HZ - PB / KZ, HZ, 0.4],
-    [-PI_X, PI_X, -HZ, -14.6, 0.3]                                                     // zona do bar
   ];
+  // Zona do bar, com as escadas dos cantos: um só piso, 10 cm mais baixo do que as laterais, e frente em arco que encontra
+  // cada lateral num canto; o piso continua pela faixa lateral até ao degrau (LAT_Z0). Medido nas fotos: 0,95 m à frente do balcão, a meio, e canto a 7,8 m do meio do salão (metros reais).
+  const PLAT_H = 0.3, APSE_X = PI_X * KX, APSE_Z0 = -13.73, APSE_Z1 = -7.8;
+  const APSE_R = (APSE_X ** 2 + (APSE_Z1 - APSE_Z0) ** 2) / (2 * (APSE_Z1 - APSE_Z0)), APSE_ZC = APSE_Z0 + APSE_R;
+  const inBarPlatW = (x, z) => Math.abs(x) > APSE_X ? z < LAT_Z0 * KZ : z < APSE_Z1 && z < APSE_ZC - Math.sqrt(APSE_R ** 2 - x * x);
+  const BAR_PLAT = (() => {
+    const pts = [], n = 48, a = Math.asin(APSE_X / APSE_R);
+    for (let k = 0; k <= n; k++) { const t = -a + 2 * a * k / n; pts.push([APSE_R * Math.sin(t), APSE_ZC - APSE_R * Math.cos(t)]); }
+    const zs = LAT_Z0 * KZ, xo = HX * KX, zo = -HZ * KZ;
+    return pts.concat([[APSE_X, zs], [xo, zs], [xo, zo], [-xo, zo], [-xo, zs], [-APSE_X, zs]]);
+  })();
   // Escadas dos cantos do lado do bar, em U: a entrada está virada para o bar (para o centro do salão).
   // 1.º lanço: sobe da faixa elevada em direção à parede lateral; patamar intermédio encostado a essa parede;
   // 2.º lanço: volta para trás junto à parede do bar e chega à galeria do topo. Abertura na laje por cima.
-  const CS_BASE = 0.4, CS_NF = 9, CS_T = 0.22, CS_FW = 1.0, CS_SPINE = 0.1, CS_LAND = 0.95;
-  const CS_RISE = (GAL_Y - CS_BASE) / (2 * (CS_NF + 1));              // 20 espelhos de 18 cm
+  const CS_BASE = PLAT_H, CS_NF = 9, CS_T = 0.22, CS_FW = 1.0, CS_SPINE = 0.1, CS_LAND = 0.95;
+  const CS_RISE = (GAL_Y - CS_BASE) / (2 * (CS_NF + 1));              // 20 espelhos de 18,5 cm
   const CS_MID = CS_BASE + (CS_NF + 1) * CS_RISE;                     // altura do patamar intermédio (2,2 m)
   const CS_RUN = CS_NF * CS_T;                                        // comprimento de cada lanço (1,98 m)
   const CS_XO = HX * KX, CS_XL = CS_XO - CS_LAND, CS_XA = CS_XL - CS_RUN;   // |x|: parede, início do patamar, pé/topo dos lanços
@@ -106,8 +117,8 @@
   const STAGE_OUTLINE = (() => { const p = [], n = 64; for (let i = 0; i <= n; i++) { const a = FL_A0 + (Math.PI * 2 - 2 * FL_A0) * i / n; p.push([ST_R * Math.sin(a), ST_ZC + ST_R * Math.cos(a)]); } return p; })()
     .concat([[-LAND_X1, HZ * KZ], [LAND_X1, HZ * KZ]]);
   const FLIGHT_OUTLINES = [-1, 1].map(sg => sectorPts(FL_R1, FL_R2, FL_A0, FL_A1, sg));
-  const LANDING_OUTLINE = [[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [RECESS_HX, WALK_Z], [RECESS_HX, HZ],
-    [-RECESS_HX, HZ], [-RECESS_HX, WALK_Z], [-LAND_X1, WALK_Z]];
+  const LANDING_OUTLINE = [[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [RECESS_HX, WALK_Z], [RECESS_HX, HZ * KZ],
+    [-RECESS_HX, HZ * KZ], [-RECESS_HX, WALK_Z], [-LAND_X1, WALK_Z]];
 
   const COL = {
     cream: 0xeee3cb, soffit: 0xf1e7d0, wood: 0xa4663a, woodDark: 0x6e3a20,
@@ -626,6 +637,8 @@
     dl.push([x, -16.4]);
     if (Math.abs(x * KX) > RECESS_HX + 0.3) dl.push([x, 16.4]);           // não ficam a flutuar sobre o vão do palco
   }
+  // sem focos na abertura das escadas dos cantos: ali não há teto onde os prender
+  for (let i = dl.length - 1; i >= 0; i--) if (inCornerW(dl[i][0] * KX, dl[i][1] * KZ)) dl.splice(i, 1);
   downlights(GAL_Y - SLAB - 0.004, dl, galleryGroup, glowGallery);
   downlights(UP_Y - 0.004, dl, ceilingGroup, glowUpper);
 
@@ -699,6 +712,10 @@
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI / 2; pts.push([xa + sg * rc - sg * rc * Math.cos(a), z1 - rc + rc * Math.sin(a)]); }
     line(xa + sg * rc, z1, xo, z1, 8); pts.push([xo, z1]);
     cornerRails.push(pts);
+    // a laje acompanha a curva da guarda: fecha o canto reto da abertura, que ficava aberto do lado de fora
+    const fill = [[xa, z1]]; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; fill.push([xa + sg * rc - sg * rc * Math.cos(a), z1 - rc + rc * Math.sin(a)]); }
+    const fd = fill.map(([x, z]) => [x / KX, z / KZ]);
+    galleryGroup.add(new THREE.Mesh(prism(fd, GAL_Y - SLAB, GAL_Y), [galleryTopMat, woodMat]), new THREE.Mesh(prism(fd, GAL_Y - SLAB - 0.005, GAL_Y - SLAB), soffitMat));
   });
   // palco e escadaria (metros reais)
   balustrade(-LAND_X0, LAND_Z, LAND_X0, LAND_Z, GAL_Y, GAL_Y, false, RW);                         // frente do patamar
@@ -736,51 +753,75 @@
       for (let i = 0; i < n; i++) parts.push({ geo: prism(sectorPts(FL_R1, FL_R2, FL_A0 + i * da, FL_A0 + (i + 1) * da, sg, 3), 0, GAL_Y - i * rise) });
     });
     // maciço branco por baixo do patamar
-    parts.push({ geo: prism([[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [LAND_X1, HZ], [-LAND_X1, HZ], [-LAND_X1, WALK_Z]], STAGE_H, GAL_Y - SLAB) });
+    parts.push({ geo: prism([[-LAND_X0, LAND_Z], [LAND_X0, LAND_Z], [LAND_X1, WALK_Z], [LAND_X1, HZ * KZ], [-LAND_X1, HZ * KZ], [-LAND_X1, WALK_Z]], STAGE_H, GAL_Y - SLAB) });
     realGroup.add(new THREE.Mesh(mergeGeos(parts), stoneMat));
     // laje do patamar + passadiço junto à parede (liga às galerias laterais)
     realGroup.add(new THREE.Mesh(prism(LANDING_OUTLINE, GAL_Y - SLAB, GAL_Y), [galleryTopMat, woodMat]));
     realGroup.add(new THREE.Mesh(prism(LANDING_OUTLINE, GAL_Y - SLAB - 0.005, GAL_Y - SLAB), soffitMat));
   }
 
-  /* ============ Escadas dos cantos, do lado do bar (degraus de terracota, corrimão de ferro) ============ */
+  /* ============ Escadas dos cantos, do lado do bar (como nas fotos: degraus de pedra clara, guarda de ferro
+     com prumos juntos e poste nas pontas, patamar fechado por balaústres brancos virados para o salão) ============ */
   {
-    const body = [], treads = [], bars = [];
+    const body = [], treads = [], bars = [], knobs = [];
     const iron = std(0x26231f, { metalness: 0.5, roughness: 0.45 });
-    const block = (x0, x1, z0, z1, top) => {
-      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.abs(x1 - x0), d = z1 - z0;
-      body.push({ geo: railBox, matrix: M(cx, (top - 0.03) / 2, cz, 0, 0, 0, w, top - 0.03, d) });
-      treads.push({ geo: railBox, matrix: M(cx, top - 0.015, cz, 0, 0, 0, w + 0.02, 0.03, d) });
+    const TT = 0.035;                                                                     // espessura do cobertor
+    // maciço de um lanço com o patamar: um só perfil em degraus, para a parede lateral não ter juntas
+    const massif = (sg, h0, dir, z0, z1) => {
+      const sh = new THREE.Shape(), prof = [];
+      for (let i = 0; i < CS_NF; i++) { const h = h0 + (i + 1) * CS_RISE - TT, x = dir > 0 ? CS_XA : CS_XL; prof.push([x + dir * i * CS_T, h], [x + dir * (i + 1) * CS_T, h]); }
+      if (dir < 0) prof.reverse();
+      const pts = [[CS_XA, 0], ...prof, [CS_XL, CS_MID - TT], [CS_XO, CS_MID - TT], [CS_XO, 0]];
+      pts.forEach(([x, y], k) => k ? sh.lineTo(sg * x, y) : sh.moveTo(sg * x, y));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0, bevelEnabled: false }); g.translate(0, 0, z0);
+      body.push({ geo: g });
     };
-    const rail = (a, b) => {
-      const hr = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, a.distanceTo(b), 8), iron);
-      hr.position.copy(a).add(b).multiplyScalar(0.5); hr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-      realGroup.add(hr);
+    // nose: lado para onde o cobertor sobressai (-1 / 1 em x); side: saliência no lado aberto do 1.º lanço
+    const block = (x0, x1, z0, z1, top, nose = 0, side = 0) => {
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.abs(x1 - x0), d = z1 - z0, T = TT;
+      treads.push({ geo: railBox, matrix: M(cx + nose * 0.0125, top - T / 2, cz + side / 2, 0, 0, 0, w + (nose ? 0.025 : 0), T, d + side) });
     };
+    const tube = (a, b, r) => {
+      const l = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, l, 8);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      bars.push({ geo: g, matrix: new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)) });
+    };
+    const knobGeo = new THREE.SphereGeometry(0.038, 10, 8);
+    const newel = (x, y, z) => {
+      bars.push({ geo: railBox, matrix: M(x, y + 0.51, z, 0, 0, 0, 0.045, 1.02, 0.045) });
+      knobs.push({ geo: knobGeo, matrix: M(x, y + 1.05, z, 0, 0, 0, 1, 1, 1) });
+    };
+    // guarda de um lanço: (xa, ya) no pé e (xb, yb) no topo são pontos da linha dos focinhos dos degraus
+    const flightRail = (xa, ya, xb, yb, z) => {
+      const at = (t, up) => new THREE.Vector3(xa + (xb - xa) * t, ya + (yb - ya) * t + up, z);
+      tube(at(0, 0.92), at(1, 0.92), 0.024); tube(at(0, 0.78), at(1, 0.78), 0.011); tube(at(0, 0.1), at(1, 0.1), 0.014);
+      const n = CS_NF * 2;                                                                // dois prumos por degrau
+      for (let i = 1; i < n; i++) { const v = at(i / n, 0.51); bars.push({ geo: railBox, matrix: M(v.x, v.y, v.z, 0, 0, 0, 0.016, 0.82, 0.016) }); }
+    };
+    const land = { bal: [], rail: [], post: [] };
     CORNER_STAIRS.forEach(c => {
       const sg = c.sg, z1a = CS_ZM + CS_SPINE, z1b = CS_Z1, z2a = CS_Z0, z2b = CS_ZM;
+      massif(sg, CS_BASE, 1, z1a, z1b); massif(sg, CS_MID, -1, z2a, z1a);
       for (let i = 0; i < CS_NF; i++) {
         // 1.º lanço: do pé (junto ao bar) para a parede lateral
-        const h1 = CS_BASE + (i + 1) * CS_RISE, xa1 = sg * (CS_XA + i * CS_T), xb1 = sg * (CS_XA + (i + 1) * CS_T);
-        block(xa1, xb1, z1a, z1b, h1);
-        // 2.º lanço: do patamar de volta para o lado do bar, a subir
-        const h2 = CS_MID + (i + 1) * CS_RISE, xa2 = sg * (CS_XL - (i + 1) * CS_T), xb2 = sg * (CS_XL - i * CS_T);
-        block(xa2, xb2, z2a, z2b, h2);
-        // parede-espinha entre os lanços, à altura do 2.º lanço
-        block(xa2, xb2, z2b, z1a, h2);
-        if (i % 2 === 0) {
-          bars.push({ geo: railBox, matrix: M((xa1 + xb1) / 2, h1 + 0.45, z1b - 0.03, 0, 0, 0, 0.02, 0.9, 0.02) });
-          bars.push({ geo: railBox, matrix: M((xa2 + xb2) / 2, h2 + 0.45, z2b + CS_SPINE / 2, 0, 0, 0, 0.02, 0.9, 0.02) });
-        }
+        block(sg * (CS_XA + i * CS_T), sg * (CS_XA + (i + 1) * CS_T), z1a, z1b, CS_BASE + (i + 1) * CS_RISE, -sg, 0.02);
+        // 2.º lanço: do patamar de volta para o lado do bar, a subir; e a parede-espinha entre os lanços, à mesma altura
+        block(sg * (CS_XL - (i + 1) * CS_T), sg * (CS_XL - i * CS_T), z2a, z1a, CS_MID + (i + 1) * CS_RISE, sg);
       }
-      block(sg * CS_XL, sg * CS_XO, CS_Z0, CS_Z1, CS_MID);                                 // patamar intermédio
-      // corrimãos de ferro: lado aberto do 1.º lanço e topo da espinha (2.º lanço)
-      rail(new THREE.Vector3(sg * (CS_XA + CS_T / 2), CS_BASE + CS_RISE + 0.9, z1b - 0.03), new THREE.Vector3(sg * (CS_XL - CS_T / 2), CS_MID + 0.9, z1b - 0.03));
-      rail(new THREE.Vector3(sg * (CS_XL - CS_T / 2), CS_MID + CS_RISE + 0.9, z2b + CS_SPINE / 2), new THREE.Vector3(sg * (CS_XA + CS_T / 2), GAL_Y + 0.9, z2b + CS_SPINE / 2));
+      block(sg * CS_XL, sg * CS_XO, CS_Z0, CS_Z1, CS_MID, -sg, 0.02);                      // patamar intermédio
+      const zr = z1b - 0.05, zs = z2b + CS_SPINE / 2;
+      flightRail(sg * CS_XA, CS_BASE + CS_RISE, sg * CS_XL, CS_MID, zr);                   // lado aberto do 1.º lanço
+      flightRail(sg * CS_XL, CS_MID + CS_RISE, sg * CS_XA, GAL_Y, zs);                     // sobre a espinha (2.º lanço)
+      newel(sg * CS_XA, CS_BASE + CS_RISE, zr); newel(sg * CS_XL, CS_MID, zr);
+      newel(sg * CS_XL, CS_MID + CS_RISE, zs); newel(sg * CS_XA, GAL_Y, zs);
+      // patamar: balaústres brancos entre o poste de ferro e a parede
+      balustrade(sg * (CS_XL + 0.05), z1b - 0.085, sg * CS_XO, z1b - 0.085, CS_MID, CS_MID, false, land);
     });
-    realGroup.add(new THREE.Mesh(mergeGeos(body), std(0xebe4d6, { roughness: 0.8 })));
-    realGroup.add(new THREE.Mesh(mergeGeos(treads), std(0xa85a3c, { roughness: 0.55 })));
-    realGroup.add(new THREE.Mesh(mergeGeos(bars), iron));
+    realGroup.add(new THREE.Mesh(mergeGeos(body), std(0xe3dccd, { roughness: 0.8 })));
+    realGroup.add(new THREE.Mesh(mergeGeos(treads), std(0xf2eee4, { roughness: 0.45 })));
+    realGroup.add(new THREE.Mesh(mergeGeos(bars.concat(knobs)), iron));
+    realGroup.add(new THREE.Mesh(mergeGeos(land.rail), stoneMat));
+    balusters(land.bal, balMat, realGroup);
   }
 
   /* ============ Varandas de ferro forjado: casa de banho (direita) e porta principal (esquerda), na mesma coluna ============ */
@@ -825,6 +866,7 @@
     m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); scene.add(m);
   }
   PLATFORMS.forEach(([x0, x1, z0, z1, h, kind]) => platform(x0, x1, z0, z1, h, kind));
+  realGroup.add(new THREE.Mesh(prism(BAR_PLAT, 0, PLAT_H), [terraTop, riserMat]));
 
   {
     // palco redondo (ocupa ~30% da largura), prolongado até à parede por baixo do patamar
@@ -849,15 +891,15 @@
     const tuftT = tex(tuftC, 6.5, 1);      // almofadas de ~26 cm
     const front = new THREE.Mesh(new THREE.CylinderGeometry(BAR_R, BAR_R, 1.05, 48, 1, true, -BAR_A, BAR_A * 2),
       std(0xffffff, { map: tuftT, bumpMap: tuftT, bumpScale: 0.02, roughness: 0.45 }));
-    front.position.set(0, 0.3 + 0.525, BAR_CZ); scene.add(front);
+    front.position.set(0, PLAT_H + 0.525, BAR_CZ); scene.add(front);
     const topG = new THREE.RingGeometry(BAR_R - 0.7, BAR_R + 0.1, 48, 1, -Math.PI / 2 - BAR_A, BAR_A * 2);
     topG.rotateX(-Math.PI / 2);
     const top = new THREE.Mesh(topG, std(0xc9953f, { roughness: 0.35, metalness: 0.3, side: THREE.DoubleSide }));
-    top.position.set(0, 1.36, BAR_CZ); scene.add(top);
+    top.position.set(0, PLAT_H + 1.06, BAR_CZ); scene.add(top);
     const lip = new THREE.Mesh(new THREE.CylinderGeometry(BAR_R + 0.1, BAR_R + 0.1, 0.1, 48, 1, true, -BAR_A, BAR_A * 2), top.material);
-    lip.position.set(0, 1.31, BAR_CZ); scene.add(lip);
+    lip.position.set(0, PLAT_H + 1.01, BAR_CZ); scene.add(lip);
     // balcão traseiro, prateleiras, garrafas e porta da cozinha
-    box(BAR_HW * 2 - 0.4, 0.95, 0.6, std(0x8a8f94, { metalness: 0.6, roughness: 0.35 }), 0, 0.3 + 0.475, -17.55);
+    box(BAR_HW * 2 - 0.4, 0.95, 0.6, std(0x8a8f94, { metalness: 0.6, roughness: 0.35 }), 0, PLAT_H + 0.475, -17.55);
     const shelfMat = std(0x3b2618);
     [[-3, 1.75], [2.5, 1.55], [2.5, 2.1], [-3, 2.3]].forEach(([x, y]) => box(2.6, 0.05, 0.25, shelfMat, x, y, -17.85));
     const bottles = [], r = rng(3);
@@ -866,7 +908,7 @@
     });
     const bg = new THREE.CylinderGeometry(0.035, 0.04, 0.3, 8); bg.translate(0, 0.15, 0);
     instanced(bg, std(0x3f6b4a, { roughness: 0.2, metalness: 0.1 }), bottles);
-    box(1.8, 2.4, 0.05, std(0x2a221d), -7.6, 0.3 + 1.2, -HZ + 0.03);
+    box(1.8, 2.4, 0.05, std(0x2a221d), -7.6, PLAT_H + 1.2, -HZ + 0.03);
     // candeeiros suspensos
     const shadeG = new THREE.CylinderGeometry(0.11, 0.2, 0.24, 18, 1, true);
     const shadeM = std(0xf1d6a6, { emissive: 0xffc27a, emissiveIntensity: 1.1, side: THREE.DoubleSide });
@@ -1001,6 +1043,7 @@
   const inStage = (x, z) => inStageW(x * KX, z * KZ);
   const surfaces = [
     ...PLATFORMS.map(([x0, x1, z0, z1, h]) => ({ solid: true, c: (x, z) => x > x0 && x < x1 && z > z0 && z < z1, h: () => h })),
+    { solid: true, c: (x, z) => inBarPlatW(x * KX, z * KZ), h: () => PLAT_H },
     { solid: true, c: inStage, h: () => STAGE_H },
     { solid: true, c: inStairs, h: (x, z) => ramp(x, z) },
     { solid: true, c: (x, z) => inMassifW(x * KX, z * KZ), h: () => GAL_Y },
@@ -1084,6 +1127,7 @@
       g.fillStyle = '#fff'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
       g.setTransform(Q, 0, 0, Q, W / 2 * Q, L / 2 * Q); g.lineJoin = 'round';
       const raised = new Path2D(); PLATFORMS.forEach(([x0, x1, z0, z1]) => raised.rect(x0 * KX, z0 * KZ, (x1 - x0) * KX, (z1 - z0) * KZ));
+      BAR_PLAT.forEach(([x, z], i) => raised[i ? 'lineTo' : 'moveTo'](x, z)); raised.closePath();
       const stage = new Path2D(); STAGE_OUTLINE.forEach(([x, z], i) => stage[i ? 'lineTo' : 'moveTo'](x, z)); stage.closePath();
       const hall = new Path2D(); hall.rect(-W / 2, -L / 2, W, L);
       const soft = (path, r) => { for (let i = 1; i <= 8; i++) { g.lineWidth = 2 * r * i / 8; g.strokeStyle = 'rgba(30,18,10,0.085)'; g.stroke(path); } };
@@ -1378,6 +1422,8 @@
     g.fillRect(...toM(-1.4, -13.5), 2.8 * ms, 21.6 * ms);
     const polyW = (pts) => { g.beginPath(); pts.forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](...toM(x / KX, z / KZ))); g.closePath(); g.fill(); };
     polyW(STAGE_OUTLINE);
+    g.strokeStyle = 'rgba(126,47,43,0.7)'; g.lineWidth = 1.5; g.beginPath(); BAR_PLAT.slice(0, -6).forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](...toM(x / KX, z / KZ)));
+    [-1, 1].forEach(sg => { g.moveTo(...toM(sg * PI_X, LAT_Z0)); g.lineTo(...toM(sg * HX, LAT_Z0)); }); g.stroke();   // degrau nas laterais
     g.fillStyle = '#c9b89a'; FLIGHT_OUTLINES.forEach(polyW); polyW(LANDING_OUTLINE);
     CORNER_STAIRS.forEach(c => polyW([[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]]));
     g.fillStyle = '#6f4326'; g.fillRect(...toM(-HX, MAIN_DOOR_Z - 1.1), 0.5 * ms, 2.2 * ms);
@@ -1429,7 +1475,7 @@
     // tudo o que o planeador de mesas (planner.js) precisa da cena
     env: {
       THREE, scene, camera, canvas, orbit, renderer, hooks, std, mergeGeos, M, box, COL, chairWood, chairCushion, clothMat,
-      shMat, shGeo, touch, plantGroup, HX, HZ, GX, GZ, GXE, GZE, ellPts, HALL_W, HALL_L, GAL_Y, colPos, BAR_CZ, BAR_R, BAR_A, BAR_HW, BALC_Z, PLATFORMS, WC_DOOR_Z, MAIN_DOOR_Z,
+      shMat, shGeo, touch, plantGroup, HX, HZ, GX, GZ, GXE, GZE, ellPts, HALL_W, HALL_L, GAL_Y, colPos, BAR_CZ, BAR_R, BAR_A, BAR_HW, BALC_Z, PLATFORMS, BAR_PLAT, LAT_Z0, PI_X, WC_DOOR_Z, MAIN_DOOR_Z,
       STAGE_H, ST_ZC, ST_R, FL_R1, FL_R2, FL_A0, FL_A1, WALK_Z, LAND_Z, RECESS_HX, STAGE_OUTLINE, FLIGHT_OUTLINES, LANDING_OUTLINE,
       inStairs, surfaces, KX, KZ, AREA_M2, DX, PI_X, PB, CORNER_STAIRS, galleryGroup, realRails,
       inGalleryW: (x, z) => inGallery(x / KX, z / KZ), inStageW
