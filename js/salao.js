@@ -626,6 +626,8 @@
     dl.push([x, -16.4]);
     if (Math.abs(x * KX) > RECESS_HX + 0.3) dl.push([x, 16.4]);           // não ficam a flutuar sobre o vão do palco
   }
+  // sem focos na abertura das escadas dos cantos: ali não há teto onde os prender
+  for (let i = dl.length - 1; i >= 0; i--) if (inCornerW(dl[i][0] * KX, dl[i][1] * KZ)) dl.splice(i, 1);
   downlights(GAL_Y - SLAB - 0.004, dl, galleryGroup, glowGallery);
   downlights(UP_Y - 0.004, dl, ceilingGroup, glowUpper);
 
@@ -699,6 +701,10 @@
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI / 2; pts.push([xa + sg * rc - sg * rc * Math.cos(a), z1 - rc + rc * Math.sin(a)]); }
     line(xa + sg * rc, z1, xo, z1, 8); pts.push([xo, z1]);
     cornerRails.push(pts);
+    // a laje acompanha a curva da guarda: fecha o canto reto da abertura, que ficava aberto do lado de fora
+    const fill = [[xa, z1]]; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; fill.push([xa + sg * rc - sg * rc * Math.cos(a), z1 - rc + rc * Math.sin(a)]); }
+    const fd = fill.map(([x, z]) => [x / KX, z / KZ]);
+    galleryGroup.add(new THREE.Mesh(prism(fd, GAL_Y - SLAB, GAL_Y), [galleryTopMat, woodMat]), new THREE.Mesh(prism(fd, GAL_Y - SLAB - 0.005, GAL_Y - SLAB), soffitMat));
   });
   // palco e escadaria (metros reais)
   balustrade(-LAND_X0, LAND_Z, LAND_X0, LAND_Z, GAL_Y, GAL_Y, false, RW);                         // frente do patamar
@@ -743,44 +749,68 @@
     realGroup.add(new THREE.Mesh(prism(LANDING_OUTLINE, GAL_Y - SLAB - 0.005, GAL_Y - SLAB), soffitMat));
   }
 
-  /* ============ Escadas dos cantos, do lado do bar (degraus de terracota, corrimão de ferro) ============ */
+  /* ============ Escadas dos cantos, do lado do bar (como nas fotos: degraus de pedra clara, guarda de ferro
+     com prumos juntos e poste nas pontas, patamar fechado por balaústres brancos virados para o salão) ============ */
   {
-    const body = [], treads = [], bars = [];
+    const body = [], treads = [], bars = [], knobs = [];
     const iron = std(0x26231f, { metalness: 0.5, roughness: 0.45 });
-    const block = (x0, x1, z0, z1, top) => {
-      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.abs(x1 - x0), d = z1 - z0;
-      body.push({ geo: railBox, matrix: M(cx, (top - 0.03) / 2, cz, 0, 0, 0, w, top - 0.03, d) });
-      treads.push({ geo: railBox, matrix: M(cx, top - 0.015, cz, 0, 0, 0, w + 0.02, 0.03, d) });
+    const TT = 0.035;                                                                     // espessura do cobertor
+    // maciço de um lanço com o patamar: um só perfil em degraus, para a parede lateral não ter juntas
+    const massif = (sg, h0, dir, z0, z1) => {
+      const sh = new THREE.Shape(), prof = [];
+      for (let i = 0; i < CS_NF; i++) { const h = h0 + (i + 1) * CS_RISE - TT, x = dir > 0 ? CS_XA : CS_XL; prof.push([x + dir * i * CS_T, h], [x + dir * (i + 1) * CS_T, h]); }
+      if (dir < 0) prof.reverse();
+      const pts = [[CS_XA, 0], ...prof, [CS_XL, CS_MID - TT], [CS_XO, CS_MID - TT], [CS_XO, 0]];
+      pts.forEach(([x, y], k) => k ? sh.lineTo(sg * x, y) : sh.moveTo(sg * x, y));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0, bevelEnabled: false }); g.translate(0, 0, z0);
+      body.push({ geo: g });
     };
-    const rail = (a, b) => {
-      const hr = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, a.distanceTo(b), 8), iron);
-      hr.position.copy(a).add(b).multiplyScalar(0.5); hr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-      realGroup.add(hr);
+    // nose: lado para onde o cobertor sobressai (-1 / 1 em x); side: saliência no lado aberto do 1.º lanço
+    const block = (x0, x1, z0, z1, top, nose = 0, side = 0) => {
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.abs(x1 - x0), d = z1 - z0, T = TT;
+      treads.push({ geo: railBox, matrix: M(cx + nose * 0.0125, top - T / 2, cz + side / 2, 0, 0, 0, w + (nose ? 0.025 : 0), T, d + side) });
     };
+    const tube = (a, b, r) => {
+      const l = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, l, 8);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      bars.push({ geo: g, matrix: new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)) });
+    };
+    const knobGeo = new THREE.SphereGeometry(0.038, 10, 8);
+    const newel = (x, y, z) => {
+      bars.push({ geo: railBox, matrix: M(x, y + 0.51, z, 0, 0, 0, 0.045, 1.02, 0.045) });
+      knobs.push({ geo: knobGeo, matrix: M(x, y + 1.05, z, 0, 0, 0, 1, 1, 1) });
+    };
+    // guarda de um lanço: (xa, ya) no pé e (xb, yb) no topo são pontos da linha dos focinhos dos degraus
+    const flightRail = (xa, ya, xb, yb, z) => {
+      const at = (t, up) => new THREE.Vector3(xa + (xb - xa) * t, ya + (yb - ya) * t + up, z);
+      tube(at(0, 0.92), at(1, 0.92), 0.024); tube(at(0, 0.78), at(1, 0.78), 0.011); tube(at(0, 0.1), at(1, 0.1), 0.014);
+      const n = CS_NF * 2;                                                                // dois prumos por degrau
+      for (let i = 1; i < n; i++) { const v = at(i / n, 0.51); bars.push({ geo: railBox, matrix: M(v.x, v.y, v.z, 0, 0, 0, 0.016, 0.82, 0.016) }); }
+    };
+    const land = { bal: [], rail: [], post: [] };
     CORNER_STAIRS.forEach(c => {
       const sg = c.sg, z1a = CS_ZM + CS_SPINE, z1b = CS_Z1, z2a = CS_Z0, z2b = CS_ZM;
+      massif(sg, CS_BASE, 1, z1a, z1b); massif(sg, CS_MID, -1, z2a, z1a);
       for (let i = 0; i < CS_NF; i++) {
         // 1.º lanço: do pé (junto ao bar) para a parede lateral
-        const h1 = CS_BASE + (i + 1) * CS_RISE, xa1 = sg * (CS_XA + i * CS_T), xb1 = sg * (CS_XA + (i + 1) * CS_T);
-        block(xa1, xb1, z1a, z1b, h1);
-        // 2.º lanço: do patamar de volta para o lado do bar, a subir
-        const h2 = CS_MID + (i + 1) * CS_RISE, xa2 = sg * (CS_XL - (i + 1) * CS_T), xb2 = sg * (CS_XL - i * CS_T);
-        block(xa2, xb2, z2a, z2b, h2);
-        // parede-espinha entre os lanços, à altura do 2.º lanço
-        block(xa2, xb2, z2b, z1a, h2);
-        if (i % 2 === 0) {
-          bars.push({ geo: railBox, matrix: M((xa1 + xb1) / 2, h1 + 0.45, z1b - 0.03, 0, 0, 0, 0.02, 0.9, 0.02) });
-          bars.push({ geo: railBox, matrix: M((xa2 + xb2) / 2, h2 + 0.45, z2b + CS_SPINE / 2, 0, 0, 0, 0.02, 0.9, 0.02) });
-        }
+        block(sg * (CS_XA + i * CS_T), sg * (CS_XA + (i + 1) * CS_T), z1a, z1b, CS_BASE + (i + 1) * CS_RISE, -sg, 0.02);
+        // 2.º lanço: do patamar de volta para o lado do bar, a subir; e a parede-espinha entre os lanços, à mesma altura
+        block(sg * (CS_XL - (i + 1) * CS_T), sg * (CS_XL - i * CS_T), z2a, z1a, CS_MID + (i + 1) * CS_RISE, sg);
       }
-      block(sg * CS_XL, sg * CS_XO, CS_Z0, CS_Z1, CS_MID);                                 // patamar intermédio
-      // corrimãos de ferro: lado aberto do 1.º lanço e topo da espinha (2.º lanço)
-      rail(new THREE.Vector3(sg * (CS_XA + CS_T / 2), CS_BASE + CS_RISE + 0.9, z1b - 0.03), new THREE.Vector3(sg * (CS_XL - CS_T / 2), CS_MID + 0.9, z1b - 0.03));
-      rail(new THREE.Vector3(sg * (CS_XL - CS_T / 2), CS_MID + CS_RISE + 0.9, z2b + CS_SPINE / 2), new THREE.Vector3(sg * (CS_XA + CS_T / 2), GAL_Y + 0.9, z2b + CS_SPINE / 2));
+      block(sg * CS_XL, sg * CS_XO, CS_Z0, CS_Z1, CS_MID, -sg, 0.02);                      // patamar intermédio
+      const zr = z1b - 0.05, zs = z2b + CS_SPINE / 2;
+      flightRail(sg * CS_XA, CS_BASE + CS_RISE, sg * CS_XL, CS_MID, zr);                   // lado aberto do 1.º lanço
+      flightRail(sg * CS_XL, CS_MID + CS_RISE, sg * CS_XA, GAL_Y, zs);                     // sobre a espinha (2.º lanço)
+      newel(sg * CS_XA, CS_BASE + CS_RISE, zr); newel(sg * CS_XL, CS_MID, zr);
+      newel(sg * CS_XL, CS_MID + CS_RISE, zs); newel(sg * CS_XA, GAL_Y, zs);
+      // patamar: balaústres brancos entre o poste de ferro e a parede
+      balustrade(sg * (CS_XL + 0.05), z1b - 0.085, sg * CS_XO, z1b - 0.085, CS_MID, CS_MID, false, land);
     });
-    realGroup.add(new THREE.Mesh(mergeGeos(body), std(0xebe4d6, { roughness: 0.8 })));
-    realGroup.add(new THREE.Mesh(mergeGeos(treads), std(0xa85a3c, { roughness: 0.55 })));
-    realGroup.add(new THREE.Mesh(mergeGeos(bars), iron));
+    realGroup.add(new THREE.Mesh(mergeGeos(body), std(0xe3dccd, { roughness: 0.8 })));
+    realGroup.add(new THREE.Mesh(mergeGeos(treads), std(0xf2eee4, { roughness: 0.45 })));
+    realGroup.add(new THREE.Mesh(mergeGeos(bars.concat(knobs)), iron));
+    realGroup.add(new THREE.Mesh(mergeGeos(land.rail), stoneMat));
+    balusters(land.bal, balMat, realGroup);
   }
 
   /* ============ Varandas de ferro forjado: casa de banho (direita) e porta principal (esquerda), na mesma coluna ============ */
