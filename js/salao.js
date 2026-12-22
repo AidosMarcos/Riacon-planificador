@@ -61,8 +61,17 @@
     [-PI_X, -ST_R / KX, HZ - PB / KZ, HZ, 0.4], [ST_R / KX, PI_X, HZ - PB / KZ, HZ, 0.4],   // faixa do topo, ao lado do palco
     // entre o arco do palco e a faixa (fica por baixo do palco e dos lanços, que são mais altos): sem folgas de chão
     [-ST_R / KX, -LAND_X1 / KX, HZ - PB / KZ, HZ, 0.4], [LAND_X1 / KX, ST_R / KX, HZ - PB / KZ, HZ, 0.4],
-    [-PI_X, PI_X, -HZ, -14.6, 0.3]                                                     // zona do bar
   ];
+  // Zona do bar: à mesma altura das laterais (é tudo um só piso elevado) e com a frente em arco, que encontra cada
+  // lateral num canto. Medido nas fotos: 0,95 m à frente do balcão, a meio, e canto a 7,8 m do meio do salão (metros reais).
+  const PLAT_H = 0.4, APSE_X = PI_X * KX, APSE_Z0 = -13.73, APSE_Z1 = -7.8;
+  const APSE_R = (APSE_X ** 2 + (APSE_Z1 - APSE_Z0) ** 2) / (2 * (APSE_Z1 - APSE_Z0)), APSE_ZC = APSE_Z0 + APSE_R;
+  const inBarPlatW = (x, z) => Math.abs(x) <= APSE_X && z < APSE_Z1 && z < APSE_ZC - Math.sqrt(APSE_R ** 2 - x * x);
+  const BAR_PLAT = (() => {
+    const pts = [], n = 48, a = Math.asin(APSE_X / APSE_R);
+    for (let k = 0; k <= n; k++) { const t = -a + 2 * a * k / n; pts.push([APSE_R * Math.sin(t), APSE_ZC - APSE_R * Math.cos(t)]); }
+    return pts.concat([[APSE_X, -HZ * KZ], [-APSE_X, -HZ * KZ]]);
+  })();
   // Escadas dos cantos do lado do bar, em U: a entrada está virada para o bar (para o centro do salão).
   // 1.º lanço: sobe da faixa elevada em direção à parede lateral; patamar intermédio encostado a essa parede;
   // 2.º lanço: volta para trás junto à parede do bar e chega à galeria do topo. Abertura na laje por cima.
@@ -855,6 +864,7 @@
     m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); scene.add(m);
   }
   PLATFORMS.forEach(([x0, x1, z0, z1, h, kind]) => platform(x0, x1, z0, z1, h, kind));
+  realGroup.add(new THREE.Mesh(prism(BAR_PLAT, 0, PLAT_H), [terraTop, riserMat]));
 
   {
     // palco redondo (ocupa ~30% da largura), prolongado até à parede por baixo do patamar
@@ -879,15 +889,15 @@
     const tuftT = tex(tuftC, 6.5, 1);      // almofadas de ~26 cm
     const front = new THREE.Mesh(new THREE.CylinderGeometry(BAR_R, BAR_R, 1.05, 48, 1, true, -BAR_A, BAR_A * 2),
       std(0xffffff, { map: tuftT, bumpMap: tuftT, bumpScale: 0.02, roughness: 0.45 }));
-    front.position.set(0, 0.3 + 0.525, BAR_CZ); scene.add(front);
+    front.position.set(0, PLAT_H + 0.525, BAR_CZ); scene.add(front);
     const topG = new THREE.RingGeometry(BAR_R - 0.7, BAR_R + 0.1, 48, 1, -Math.PI / 2 - BAR_A, BAR_A * 2);
     topG.rotateX(-Math.PI / 2);
     const top = new THREE.Mesh(topG, std(0xc9953f, { roughness: 0.35, metalness: 0.3, side: THREE.DoubleSide }));
-    top.position.set(0, 1.36, BAR_CZ); scene.add(top);
+    top.position.set(0, PLAT_H + 1.06, BAR_CZ); scene.add(top);
     const lip = new THREE.Mesh(new THREE.CylinderGeometry(BAR_R + 0.1, BAR_R + 0.1, 0.1, 48, 1, true, -BAR_A, BAR_A * 2), top.material);
-    lip.position.set(0, 1.31, BAR_CZ); scene.add(lip);
+    lip.position.set(0, PLAT_H + 1.01, BAR_CZ); scene.add(lip);
     // balcão traseiro, prateleiras, garrafas e porta da cozinha
-    box(BAR_HW * 2 - 0.4, 0.95, 0.6, std(0x8a8f94, { metalness: 0.6, roughness: 0.35 }), 0, 0.3 + 0.475, -17.55);
+    box(BAR_HW * 2 - 0.4, 0.95, 0.6, std(0x8a8f94, { metalness: 0.6, roughness: 0.35 }), 0, PLAT_H + 0.475, -17.55);
     const shelfMat = std(0x3b2618);
     [[-3, 1.75], [2.5, 1.55], [2.5, 2.1], [-3, 2.3]].forEach(([x, y]) => box(2.6, 0.05, 0.25, shelfMat, x, y, -17.85));
     const bottles = [], r = rng(3);
@@ -896,7 +906,7 @@
     });
     const bg = new THREE.CylinderGeometry(0.035, 0.04, 0.3, 8); bg.translate(0, 0.15, 0);
     instanced(bg, std(0x3f6b4a, { roughness: 0.2, metalness: 0.1 }), bottles);
-    box(1.8, 2.4, 0.05, std(0x2a221d), -7.6, 0.3 + 1.2, -HZ + 0.03);
+    box(1.8, 2.4, 0.05, std(0x2a221d), -7.6, PLAT_H + 1.2, -HZ + 0.03);
     // candeeiros suspensos
     const shadeG = new THREE.CylinderGeometry(0.11, 0.2, 0.24, 18, 1, true);
     const shadeM = std(0xf1d6a6, { emissive: 0xffc27a, emissiveIntensity: 1.1, side: THREE.DoubleSide });
@@ -1031,11 +1041,12 @@
   const inStage = (x, z) => inStageW(x * KX, z * KZ);
   const surfaces = [
     ...PLATFORMS.map(([x0, x1, z0, z1, h]) => ({ solid: true, c: (x, z) => x > x0 && x < x1 && z > z0 && z < z1, h: () => h })),
+    { solid: true, c: (x, z) => inBarPlatW(x * KX, z * KZ), h: () => PLAT_H },
     { solid: true, c: inStage, h: () => STAGE_H },
     { solid: true, c: inStairs, h: (x, z) => ramp(x, z) },
     { solid: true, c: (x, z) => inMassifW(x * KX, z * KZ), h: () => GAL_Y },
     { solid: false, c: inGallery, h: () => GAL_Y },
-    { solid: true, c: (x, z) => { const r = Math.hypot(x, z - BAR_CZ); return r > BAR_R - 0.75 && r < BAR_R + 0.35 && Math.abs(x) < BAR_HW + 0.2; }, h: () => 1.4 },   // balcão (altura real: não bloqueia a galeria)
+    { solid: true, c: (x, z) => { const r = Math.hypot(x, z - BAR_CZ); return r > BAR_R - 0.75 && r < BAR_R + 0.35 && Math.abs(x) < BAR_HW + 0.2; }, h: () => 1.5 },   // balcão (altura real: não bloqueia a galeria)
     { solid: true, c: (x, z) => Math.abs(x) < BAR_HW && z < -17.1, h: () => 2.6 }
   ];
   const circles = [
@@ -1114,6 +1125,7 @@
       g.fillStyle = '#fff'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
       g.setTransform(Q, 0, 0, Q, W / 2 * Q, L / 2 * Q); g.lineJoin = 'round';
       const raised = new Path2D(); PLATFORMS.forEach(([x0, x1, z0, z1]) => raised.rect(x0 * KX, z0 * KZ, (x1 - x0) * KX, (z1 - z0) * KZ));
+      BAR_PLAT.forEach(([x, z], i) => raised[i ? 'lineTo' : 'moveTo'](x, z)); raised.closePath();
       const stage = new Path2D(); STAGE_OUTLINE.forEach(([x, z], i) => stage[i ? 'lineTo' : 'moveTo'](x, z)); stage.closePath();
       const hall = new Path2D(); hall.rect(-W / 2, -L / 2, W, L);
       const soft = (path, r) => { for (let i = 1; i <= 8; i++) { g.lineWidth = 2 * r * i / 8; g.strokeStyle = 'rgba(30,18,10,0.085)'; g.stroke(path); } };
@@ -1408,6 +1420,7 @@
     g.fillRect(...toM(-1.4, -13.5), 2.8 * ms, 21.6 * ms);
     const polyW = (pts) => { g.beginPath(); pts.forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](...toM(x / KX, z / KZ))); g.closePath(); g.fill(); };
     polyW(STAGE_OUTLINE);
+    g.strokeStyle = 'rgba(126,47,43,0.7)'; g.lineWidth = 1.5; g.beginPath(); BAR_PLAT.slice(0, -2).forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](...toM(x / KX, z / KZ))); g.stroke();
     g.fillStyle = '#c9b89a'; FLIGHT_OUTLINES.forEach(polyW); polyW(LANDING_OUTLINE);
     CORNER_STAIRS.forEach(c => polyW([[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]]));
     g.fillStyle = '#6f4326'; g.fillRect(...toM(-HX, MAIN_DOOR_Z - 1.1), 0.5 * ms, 2.2 * ms);
@@ -1459,7 +1472,7 @@
     // tudo o que o planeador de mesas (planner.js) precisa da cena
     env: {
       THREE, scene, camera, canvas, orbit, renderer, hooks, std, mergeGeos, M, box, COL, chairWood, chairCushion, clothMat,
-      shMat, shGeo, touch, plantGroup, HX, HZ, GX, GZ, GXE, GZE, ellPts, HALL_W, HALL_L, GAL_Y, colPos, BAR_CZ, BAR_R, BAR_A, BAR_HW, BALC_Z, PLATFORMS, WC_DOOR_Z, MAIN_DOOR_Z,
+      shMat, shGeo, touch, plantGroup, HX, HZ, GX, GZ, GXE, GZE, ellPts, HALL_W, HALL_L, GAL_Y, colPos, BAR_CZ, BAR_R, BAR_A, BAR_HW, BALC_Z, PLATFORMS, BAR_PLAT, WC_DOOR_Z, MAIN_DOOR_Z,
       STAGE_H, ST_ZC, ST_R, FL_R1, FL_R2, FL_A0, FL_A1, WALK_Z, LAND_Z, RECESS_HX, STAGE_OUTLINE, FLIGHT_OUTLINES, LANDING_OUTLINE,
       inStairs, surfaces, KX, KZ, AREA_M2, DX, PI_X, PB, CORNER_STAIRS, galleryGroup, realRails,
       inGalleryW: (x, z) => inGallery(x / KX, z / KZ), inStageW

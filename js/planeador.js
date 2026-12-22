@@ -1463,6 +1463,7 @@
     g.fillStyle = '#f4efe6'; g.fillRect(XD(-HXd), ZD(-HZd), HXd * 2 * P, HZd * 2 * P);
     g.fillStyle = '#e8d3b8';
     E.PLATFORMS.forEach(([x0, x1, z0, z1]) => g.fillRect(XD(x0), ZD(z0), (x1 - x0) * P, (z1 - z0) * P));
+    g.beginPath(); E.BAR_PLAT.forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](XD(x / KX), ZD(z / KZ))); g.closePath(); g.fill();
     g.fillStyle = '#6f4326'; g.fillRect(XD(-HXd) - 4, ZD(E.MAIN_DOOR_Z - 1.1), 10, 2.2 * P);
     g.fillStyle = '#2e5c8a'; g.fillRect(XD(HXd) - 6, ZD(E.WC_DOOR_Z - 0.55), 10, 1.1 * P);
     g.setLineDash([10, 8]); g.strokeStyle = '#b9a88f'; g.lineWidth = 2; g.beginPath(); E.ellPts().forEach(([x, z], k) => g[k ? 'lineTo' : 'moveTo'](XD(x), ZD(z))); g.lineTo(XD(E.GXE), ZD(E.GZE)); g.lineTo(XD(-E.GXE), ZD(E.GZE)); g.closePath(); g.stroke(); g.setLineDash([]);
